@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>OPERA X | Ferramentas</title>
+    
+    <script type="importmap">
+        {
+            "imports": {
+                "firebase/app": "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js",
+                "firebase/database": "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js",
+                "firebase/auth": "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js"
+            }
+        }
+    </script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="operax.css">
+</head>
+<body>
+
+<div class="loading-overlay active" id="loadingOverlay">
+    <div class="spinner"></div>
+    <p>Carregando...</p>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- MODAL DE PENDÊNCIAS -->
+<div class="modal-overlay" id="pendingModal">
+    <div class="modal-container">
+        <div class="card-title" style="margin-bottom: 20px;">
+            <h2><i class="fas fa-clipboard-list"></i> Pendências da Planilha</h2>
+            <button onclick="window.closePendingModal()" style="background: none; border: none; font-size: 24px; cursor: pointer;">&times;</button>
+        </div>
+        <div id="pendingModalList"></div>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button onclick="window.copyAllPending()" class="btn-primary" style="flex: 1;"><i class="fas fa-copy"></i> Copiar Lista</button>
+            <button onclick="window.addAllPending()" class="btn-primary" style="flex: 1; background: var(--success);"><i class="fas fa-plus-circle"></i> Adicionar Todos</button>
+            <button onclick="window.closePendingModal()" class="btn-secondary" style="flex: 1;">Fechar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DE CONFIGURAÇÃO DA PLANILHA -->
+<div class="modal-overlay" id="configModal">
+    <div class="modal-container">
+        <div class="card-title" style="margin-bottom: 20px;">
+            <h2><i class="fas fa-cog"></i> Configuração da Planilha</h2>
+            <button onclick="window.closeConfigModal()" style="background: none; border: none; font-size: 24px; cursor: pointer;">&times;</button>
+        </div>
+        <div class="empty-config" style="display: none;" id="emptyConfigWarning">
+            <i class="fas fa-info-circle"></i> Nenhuma planilha configurada para este CP. Configure abaixo!
+        </div>
+        <div class="input-group">
+            <label>ID da Planilha Google Sheets</label>
+            <input type="text" id="configSheetId" placeholder="Ex: 1pQD4qViThkVjxsbFj8yrG7p2wdW0vuo_197hKVtvTRY">
+            <p style="font-size: 0.65rem; color: var(--text-secondary); margin-top: 4px;">
+                <i class="fas fa-info-circle"></i> 
+                O ID está na URL: docs.google.com/spreadsheets/d/<strong>SEU_ID_AQUI</strong>/edit
+            </p>
+        </div>
+        <div class="input-group">
+            <label>Nome da Aba (Planilha)</label>
+            <input type="text" id="configSheetTab" placeholder="Ex: REPOSIÇÃO ABRIL26">
+        </div>
+        <div class="config-info" id="configPreview"></div>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button onclick="window.salvarConfigPlanilha()" class="btn-primary" style="flex: 1;"><i class="fas fa-save"></i> Salvar</button>
+            <button onclick="window.closeConfigModal()" class="btn-secondary" style="flex: 1;">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DE UPLOAD DE BASE -->
+<div class="modal-overlay" id="uploadModal">
+    <div class="modal-container">
+        <div class="card-title" style="margin-bottom: 20px;">
+            <h2><i class="fas fa-upload"></i> Upload da Base de Produtos</h2>
+            <button onclick="window.closeUploadModal()" style="background: none; border: none; font-size: 24px; cursor: pointer;">&times;</button>
+        </div>
+        <div class="input-group">
+            <label>Arquivo Excel/Planilha</label>
+            <input type="file" id="uploadFile" accept=".xlsx,.xls">
+            <p style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 8px;">
+                <i class="fas fa-info-circle"></i> 
+                O arquivo deve conter as colunas: A=Código, B=Descrição, E=Estação, F=Rack, G=Linha, H=Coluna, I=Físico, K=Disponível
+            </p>
+        </div>
+        <div class="upload-progress" id="uploadProgress">
+            <span id="uploadStatus">Processando...</span>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button onclick="window.uploadBase()" class="btn-primary" style="flex: 1;"><i class="fas fa-cloud-upload-alt"></i> Upload</button>
+            <button onclick="window.closeUploadModal()" class="btn-secondary" style="flex: 1;">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DE FOTO -->
+<div class="modal-overlay" id="fotoModal">
+    <div class="modal-container" style="max-width: 400px; text-align: center;">
+        <div class="card-title" style="margin-bottom: 20px;">
+            <h2><i class="fas fa-camera"></i> Adicionar Foto</h2>
+            <button onclick="window.closeFotoModal()" style="background: none; border: none; font-size: 24px; cursor: pointer;">&times;</button>
+        </div>
+        <div id="fotoPreview" style="margin-bottom: 20px;">
+            <img id="fotoPreviewImg" src="" style="width: 150px; height: 150px; border-radius: 50%; object-fit: cover; background: var(--bg-primary);">
+        </div>
+        <input type="file" id="fotoUpload" accept="image/*" style="margin-bottom: 20px;">
+        <button onclick="window.uploadFotoSalvar()" class="btn-primary">Salvar Foto</button>
+    </div>
+</div>
+
+<!-- HEADER -->
+<div class="main-header">
+    <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+        <button onclick="window.voltarParaIndex()" class="back-btn"><i class="fas fa-arrow-left"></i> Voltar</button>
+        <div class="logo"><h1>OPERA <span>X</span></h1><p style="font-size: 0.7rem; color: var(--text-secondary);">Ferramentas</p></div>
+        <div class="cp-badge" id="cpDisplay">Carregando...</div>
+        <div class="role-badge" id="userRoleBadge"></div>
+    </div>
+    <div class="user-info">
+        <span><i class="fas fa-user"></i> <span id="userEmail"></span></span>
+        <button class="btn-config" onclick="window.openConfigModal()"><i class="fas fa-cog"></i> Config</button>
+        <button class="btn-upload" onclick="window.openUploadModal()"><i class="fas fa-cloud-upload-alt"></i> Upload Base</button>
+        <button class="btn-spreadsheet" onclick="window.abrirPlanilhaOnline()"><i class="fas fa-table"></i> Planilha</button>
+        <button class="theme-toggle" onclick="window.toggleDarkMode()"><i class="fas fa-moon"></i></button>
+        <button class="btn-logout" onclick="window.fazerLogout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
+    </div>
+</div>
+
+<div class="main-container">
+    <div class="tabs-container">
+        <button class="tab-btn active" onclick="window.setModulo('localizar')"><i class="fas fa-search"></i> Localizar</button>
+        <button class="tab-btn" onclick="window.setModulo('etiquetas')"><i class="fas fa-barcode"></i> Etiquetas</button>
+        <button class="tab-btn" onclick="window.setModulo('reposicao')"><i class="fas fa-truck"></i> Reposição</button>
+    </div>
+    <div id="conteudoModulo"></div>
+</div>
+
+<script type="module" src="operax.js"></script>
+</body>
+</html>

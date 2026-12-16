@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gestão de Validades | Controle de Estoque</title>
+    
+    <script type="importmap">
+        {
+            "imports": {
+                "firebase/app": "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js",
+                "firebase/database": "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js",
+                "firebase/auth": "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js"
+            }
+        }
+    </script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <link rel="stylesheet" href="gestao.css">
+</head>
+<body>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="container app-content" id="appContainer">
+    <div class="header">
+        <div>
+            <h1>📦 Gestão de Validades - <span id="cpHeaderNome"></span></h1>
+            <div style="margin-top: 5px;">
+                <span class="cp-badge" id="cpBadge"></span>
+                <span class="role-badge" id="userRoleBadge"></span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <span class="user-info" id="userInfo"><i class="fas fa-user-circle"></i> <span id="userEmail"></span></span>
+            <button class="export-btn" onclick="window.exportarRelatorio()"><i class="fas fa-download"></i> CSV</button>
+            <button class="theme-toggle" onclick="window.toggleDarkMode()"><i class="fas fa-moon"></i></button>
+            <button class="btn-logout" onclick="window.fazerLogout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
+        </div>
+    </div>
+
+    <div class="upload-card">
+        <div class="upload-title"><i class="fas fa-file-excel" style="color: var(--success);"></i> Importar Planilha de Estoque</div>
+        <label class="upload-area"><i class="fas fa-upload"></i><span>SELECIONAR PLANILHA</span><small>Formatos: .xlsx, .xls, .csv</small><input type="file" id="estoqueInput" accept=".xlsx,.xls,.csv" style="display:none"></label>
+        <div id="uploadStatus" class="upload-status"></div>
+        <div id="uploadDetalhes" class="upload-detalhes"></div>
+    </div>
+
+    <div class="search-box">
+        <div class="search-label">🔍 Buscar produto</div>
+        <div class="input-group"><input type="text" id="manualCode" placeholder="Digite o código do produto..." autocomplete="off"><button class="btn-search" onclick="window.buscarManual()"><i class="fas fa-search"></i> Buscar</button></div>
+        <div class="dica-enter">Digite o código e pressione ENTER</div>
+        <div style="margin-top:12px;"><button class="btn-inconsistencia-search" onclick="window.abrirModalInconsistenciaManual()" style="width:100%;"><i class="fas fa-exclamation-triangle"></i> REGISTRAR INCONSISTÊNCIA (Item não encontrado)</button></div>
+    </div>
+
+    <div class="status-bar">
+        <div class="status-card"><b><span id="stat-lotes">0</span></b><small>LOTES</small></div>
+        <div class="status-card"><b><span id="stat-pendentes">0</span></b><small>PENDENTES</small></div>
+        <div class="status-card inc-card clickable" onclick="window.mostrarGridInconsistencias()"><b><span id="stat-inconsistencias">0</span></b><small>INCONSIST. (clique)</small></div>
+    </div>
+
+    <div class="filter-section">
+        <div class="filter-info"><i class="fas fa-filter"></i><span id="filterText">Mostrando: TODOS OS PRODUTOS</span></div>
+        <div class="filtros-rapidos">
+            <button class="filtro-btn active" data-filtro="todos" onclick="window.aplicarFiltro('todos')">📋 Todos</button>
+            <button class="filtro-btn" data-filtro="pendente" onclick="window.aplicarFiltro('pendente')">⏳ Pendentes</button>
+            <button class="filtro-btn" data-filtro="concluido" onclick="window.aplicarFiltro('concluido')">✅ Concluídos</button>
+            <button class="filtro-btn" data-filtro="sem-vencimento" onclick="window.aplicarFiltro('sem-vencimento')">♾️ Sem Vencimento</button>
+            <button class="filtro-btn novo" data-filtro="novos" onclick="window.aplicarFiltro('novos')">🆕 Novos Itens</button>
+            <button class="filtro-btn inconsistente-btn" data-filtro="inconsistente" onclick="window.aplicarFiltro('inconsistente')">⚠️ Inconsistências</button>
+        </div>
+        <select id="ordenarPor" class="ordenar-select" onchange="window.renderizarLista()">
+            <option value="quantidade">📦 Quantidade (maior)</option>
+            <option value="quantidade-menor">📦 Quantidade (menor)</option>
+            <option value="codigo">🔢 Código</option>
+            <option value="nome">📝 Nome</option>
+            <option value="data">📅 Data de criação (mais recente)</option>
+        </select>
+    </div>
+
+    <div class="produtos-list"><div class="list-title"><span>📋 Produtos</span><span id="result-count">0 itens</span></div><div id="lista-estoque"></div></div>
+</div>
+
+<div class="modal" id="modalData" onclick="if(event.target===this)window.fecharModal()"><div class="modal-content"><div class="modal-header"><h2 id="prodNome">Carregando...</h2><div class="modal-close" onclick="window.fecharModal()">×</div></div><div id="modalDynamicContent"></div><button class="btn-cancelar" onclick="window.fecharModal()">FECHAR</button></div></div>
+<div class="modal" id="modalIncGrid" onclick="if(event.target===this)window.fecharModalIncGrid()"><div class="modal-content inc-grid-modal"><div class="modal-header"><h2>⚠️ Inconsistências Ativas</h2><div class="modal-close" onclick="window.fecharModalIncGrid()">×</div></div><div id="incGridBody"></div><button class="btn-cancelar" onclick="window.fecharModalIncGrid()">FECHAR</button></div></div>
+
+<script type="module" src="gestao.js"></script>
+</body>
+</html>

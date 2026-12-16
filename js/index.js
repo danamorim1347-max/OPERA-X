@@ -215,11 +215,11 @@ import { initializeApp } from "firebase/app";
         }
         
         const urls = {
-            gestao: 'modules/gestao.html',
-            dashboard: 'modules/dashboard.html',
-            ferramentas: 'modules/operax.html',
-            operacao: 'modules/performance.html',
-            admin: 'modules/admin.html'
+            gestao: 'gestao/',
+            dashboard: 'dashboard/',
+            ferramentas: 'operax/',
+            operacao: 'performance/',
+            admin: 'admin/'
         };
 
         if (urls[modulo]) {

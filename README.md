@@ -9,21 +9,26 @@ administração de CPs e usuários, com login e dados em tempo real no Firebase.
 | Tela | Arquivo | Função |
 | --- | --- | --- |
 | Início | `index.html` | Login, seleção do CP e menu do sistema |
-| Admin | `admin.html` | Gestão de CPs e usuários |
-| Dashboard de Validades | `dashboard.html` | Indicadores e controle de estoque por validade |
-| Gestão de Validades | `gestao.html` | Cadastro e movimentação de validades |
-| Ferramentas | `operax.html` | Reposição, etiquetas e filas de separação/impressão |
-| Monitor de Performance | `performance.html` | Desempenho dos separadores |
+| Admin | `admin/` | Gestão de CPs e usuários |
+| Dashboard de Validades | `dashboard/` | Indicadores e controle de estoque por validade |
+| Gestão de Validades | `gestao/` | Cadastro e movimentação de validades |
+| Ferramentas | `operax/` | Reposição, etiquetas e filas de separação/impressão |
+| Monitor de Performance | `performance/` | Desempenho dos separadores |
 
 ## Estrutura do código
 
 ```
-*.html        Telas do sistema
-css/          Estilos de cada tela
-js/           Scripts de cada tela (módulos ES)
-regras/       Regras de segurança do Realtime Database
-SEGURANCA.md  Como aplicar as regras e pontos de atenção
+index.html      Entrada: login e seleção do CP (css/ e js/ da tela inicial)
+admin/          Gestão de CPs e usuários
+dashboard/      Dashboard de validades
+gestao/         Gestão de validades
+operax/         Ferramentas (reposição, etiquetas, filas)
+performance/    Monitor de performance
+regras/         Regras de segurança do Realtime Database
+SEGURANCA.md    Como aplicar as regras e pontos de atenção
 ```
+
+Cada módulo tem sua pasta com `index.html`, o CSS e o JS da tela.
 
 ## Tecnologias
 

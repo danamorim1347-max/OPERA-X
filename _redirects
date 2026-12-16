@@ -1,5 +1,10 @@
-/dashbort.html        /performance.html  301
-/validade.html        /dashboard.html    301
-/gestao-validade/*    /gestao.html       200
-/dashboard-validade/* /dashboard.html    200
-/monitor-performance/* /performance.html 200
+/admin.html           /admin/            301
+/dashboard.html       /dashboard/        301
+/gestao.html          /gestao/           301
+/operax.html          /operax/           301
+/performance.html     /performance/      301
+/dashbort.html        /performance/      301
+/validade.html        /dashboard/        301
+/gestao-validade/*    /gestao/           200
+/dashboard-validade/* /dashboard/        200
+/monitor-performance/* /performance/     200

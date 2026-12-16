@@ -18,7 +18,7 @@ Teste com um usuário operador e um admin logo depois de publicar.
   valem também em `config_planilhas` e `fotos_separadores`.
 - **Nós que faltavam**: `auth_mapping` e `estoque_unidades`, usados pela
   tela Admin, não existiam nas regras e seriam negados.
-- **Filas na raiz**: o `operax.html` usa `<cpId>/print_queue`,
+- **Filas na raiz**: o módulo `operax/` usa `<cpId>/print_queue`,
   `<cpId>/picking_queue`, `<cpId>/inventory` e `<cpId>/spreadsheet_config`
   fora do nó `cps/`. As regras dinâmicas cobrem esses caminhos exigindo
   operador daquele CP, e também `estoque_<unidade>/<cpId>` do monitor de
@@ -27,7 +27,7 @@ Teste com um usuário operador e um admin logo depois de publicar.
 ## Chave do imgbb
 
 A chave antiga da API do imgbb estava exposta no código público e foi
-removida (`IMGBB_API_KEY` vazia em `js/operax.js` e `js/performance.js`,
+removida (`IMGBB_API_KEY` vazia em `operax/operax.js` e `performance/performance.js`,
 então o upload de foto fica pausado). Gere uma chave nova na sua conta do
 imgbb e considere migrar as fotos para o Firebase Storage com regras de
 login, para a chave não ficar no código.
