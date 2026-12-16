@@ -1,0 +1,76 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() == true"
+      }
+    },
+    "usuarios": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin')",
+      "$uid": {
+        ".read": "auth != null && (auth.uid == $uid || root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin')",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin')"
+      }
+    },
+    "auth_mapping": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin')",
+      "$uid": {
+        ".read": "auth != null && (auth.uid == $uid || root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin')",
+        ".write": "auth != null && (auth.uid == $uid || root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin')"
+      }
+    },
+    "cps": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin')",
+      "$cpId": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($cpId).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($cpId).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')"
+      }
+    },
+    "config_planilhas": {
+      "$cpId": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($cpId).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($cpId).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')"
+      }
+    },
+    "fotos_separadores": {
+      "$cpId": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($cpId).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($cpId).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')"
+      }
+    },
+    "estoque_unidades": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin')",
+      "$unidadeId": {
+        "$cpId": {
+          ".read": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($cpId).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')",
+          ".write": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($cpId).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')"
+        }
+      }
+    },
+    "$dynamic": {
+      "print_queue": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($dynamic).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($dynamic).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')"
+      },
+      "picking_queue": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($dynamic).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($dynamic).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')"
+      },
+      "inventory": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($dynamic).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($dynamic).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')"
+      },
+      "spreadsheet_config": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($dynamic).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($dynamic).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')"
+      },
+      "$cpId": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($cpId).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() == true || root.child('usuarios').child(auth.uid).child('globalRole').val() == 'super_admin' || root.child('usuarios').child(auth.uid).child('cps').child($cpId).child('role').val() == 'operator' || root.child('usuarios').child(auth.uid).child('role').val() == 'operator')"
+      }
+    }
+  }
+}

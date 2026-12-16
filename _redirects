@@ -1,3 +1,5 @@
-/gestao-validade/*    /validade.html    200
-/dashboard-validade/* /validade.html    200
-/monitor-performance/* /dashbort.html   200
+/dashbort.html        /performance.html  301
+/validade.html        /dashboard.html    301
+/gestao-validade/*    /gestao.html       200
+/dashboard-validade/* /dashboard.html    200
+/monitor-performance/* /performance.html 200
