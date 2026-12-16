@@ -500,6 +500,7 @@ import { firebaseConfig } from "../js/firebase-config.js";
                 <div id="productName" class="badge badge-info" style="margin-bottom: 16px; display: block;"></div>
                 <div class="input-group"><label>Cópias</label><input type="number" id="copies" value="1" min="1"></div>
                 <div class="input-group"><label>Qtd Itens (opcional)</label><input type="text" id="itemQty" placeholder="Ex: 10"></div>
+                <div class="input-group"><label>Validade (opcional)</label><input type="date" id="itemValidade"></div>
                 <button onclick="window.addToPrintQueue()" class="btn-primary">Adicionar à Fila</button>
             `;
             const codeInput = document.getElementById('productCode');
@@ -515,7 +516,7 @@ import { firebaseConfig } from "../js/firebase-config.js";
             }
         } else {
             container.innerHTML = `
-                <div class="input-group"><label>Códigos (Código Quantidade)</label><textarea id="batchCodes" rows="6" placeholder="789123 2&#10;456789 1&#10;789456 3"></textarea></div>
+                <div class="input-group"><label>Códigos (Código Quantidade Validade)</label><textarea id="batchCodes" rows="6" placeholder="789123 2 31/12/2026&#10;456789 1&#10;789456 3 15/01/2027"></textarea></div>
                 <button onclick="window.addBatchToQueue()" class="btn-primary">Gerar Lote</button>
             `;
         }
@@ -526,6 +527,17 @@ import { firebaseConfig } from "../js/firebase-config.js";
         renderLabelForm(); 
     };
     
+
+    function formatarValidade(valor) {
+        if (!valor) return '';
+        const texto = String(valor).trim();
+        const iso = texto.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+        const br = texto.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (br) return texto;
+        return texto;
+    }
+
     window.addToPrintQueue = async () => {
         const code = document.getElementById('productCode')?.value;
         if (!code) { mostrarToast('Informe o código', 'error'); return; }
@@ -533,10 +545,11 @@ import { firebaseConfig } from "../js/firebase-config.js";
         const product = inventory.find(p => utils.cleanId(p.COD) === clean) || { NOM: 'AVULSO', RUA: '-', RCK: '-', LIN: '-', COL: '-' };
         const copies = parseInt(document.getElementById('copies')?.value || 1);
         const itemQty = document.getElementById('itemQty')?.value || '';
+        const validade = formatarValidade(document.getElementById('itemValidade')?.value || '');
         for (let i = 0; i < copies; i++) {
             await push(ref(db, `${cpIdAtual}/print_queue`), {
                 codigo: code, nome: product.NOM, rua: utils.formatCoord(product.RUA), rck: utils.formatCoord(product.RCK),
-                lin: product.LIN, col: product.COL, qtyItems: itemQty, timestamp: Date.now()
+                lin: product.LIN, col: product.COL, qtyItems: itemQty, validade: validade, timestamp: Date.now()
             });
         }
         mostrarToast(`${copies} etiqueta(s) adicionada(s)`, 'success');
@@ -544,6 +557,8 @@ import { firebaseConfig } from "../js/firebase-config.js";
         if (codeInput) codeInput.value = '';
         const nameDiv = document.getElementById('productName');
         if (nameDiv) nameDiv.innerHTML = '';
+        const validadeInput = document.getElementById('itemValidade');
+        if (validadeInput) validadeInput.value = '';
     };
     
     window.addBatchToQueue = async () => {
@@ -554,12 +569,13 @@ import { firebaseConfig } from "../js/firebase-config.js";
             const parts = line.trim().split(/\s+/);
             const code = parts[0];
             const copies = parseInt(parts[1]) || 1;
+            const validade = formatarValidade(parts[2] || '');
             const clean = utils.cleanId(code);
             const product = inventory.find(p => utils.cleanId(p.COD) === clean) || { NOM: 'AVULSO', RUA: '-', RCK: '-', LIN: '-', COL: '-' };
             for (let i = 0; i < copies; i++) {
                 await push(ref(db, `${cpIdAtual}/print_queue`), {
                     codigo: code, nome: product.NOM, rua: utils.formatCoord(product.RUA), rck: utils.formatCoord(product.RCK),
-                    lin: product.LIN, col: product.COL, timestamp: Date.now()
+                    lin: product.LIN, col: product.COL, validade: validade, timestamp: Date.now()
                 });
             }
         }
@@ -587,7 +603,7 @@ import { firebaseConfig } from "../js/firebase-config.js";
                             </div>
                             <div><div style="font-weight: 700;">${utils.escapeHtml(item.codigo)}</div><div style="font-size: 0.7rem;">${utils.escapeHtml(item.nome?.substring(0, 30) || '-')}</div><div style="font-size: 0.65rem;">${utils.formatCoord(item.rua)}.${utils.formatCoord(item.rck)}.${item.lin}/${item.col}</div></div>
                         </div>
-                        <div style="display: flex; gap: 8px;"><span class="badge">${item.qtyItems ? 'Q:'+item.qtyItems : '1x'}</span><button onclick="window.removeFromQueue('print', '${item.id}')" class="btn-secondary" style="padding: 4px 8px; background: var(--danger); color: white;">🗑️</button></div>
+                        <div style="display: flex; gap: 8px;">${item.validade ? `<span class="badge">VAL: ${utils.escapeHtml(item.validade)}</span>` : ''}<span class="badge">${item.qtyItems ? 'Q:'+item.qtyItems : '1x'}</span><button onclick="window.removeFromQueue('print', '${item.id}')" class="btn-secondary" style="padding: 4px 8px; background: var(--danger); color: white;">🗑️</button></div>
                     </div>
                 `;
             }).join('');
@@ -607,6 +623,7 @@ import { firebaseConfig } from "../js/firebase-config.js";
                     if (!it) return;
                     const addr = `RUA: ${utils.sanitizeText(it.rua)} RCK: ${utils.sanitizeText(it.rck)} ${it.lin}/${it.col}`;
                     zpl += `^FO20,${offset+20}^A0N,110,100^FD${utils.cleanId(it.codigo)}^FS\n^FO20,${offset+150}^A0N,60,60^FB770,2,0,L,0^FD${utils.sanitizeText(it.nome)}^FS\n^FO20,${offset+320}^A0N,45,45^FD${addr}^FS\n`;
+                    if (it.validade) zpl += `^FO20,${offset+272}^A0N,40,40^FDVAL: ${utils.sanitizeText(it.validade)}^FS\n`;
                     if (it.qtyItems) zpl += `^FO580,${offset+320}^A0N,80,80^FDQ:${it.qtyItems}^FS\n`;
                     zpl += `^BY3,3,180^FO60,${offset+380}^BCN,180,Y,N,N^FD${it.codigo}^FS\n`;
                 });
@@ -632,7 +649,9 @@ import { firebaseConfig } from "../js/firebase-config.js";
                     const addr = `${utils.sanitizeText(it.rua)}.${utils.sanitizeText(it.rck)}.${it.lin}/${it.col}`;
                     zpl += `^FO20,${y}^A0N,60,50^FD${utils.cleanId(it.codigo)}^FS\n`;
                     if (it.qtyItems) zpl += `^FO480,${y}^A0N,55,50^FDQ:${it.qtyItems}^FS\n`;
-                    zpl += `^FO20,${y+65}^A0N,30,30^FB750,2,0,L,0^FD${utils.sanitizeText(it.nome)}^FS\n^FO20,${y+130}^A0N,28,28^FD${addr}^FS\n^BY2,3,80^FO60,${y+170}^BCN,80,Y,N,N^FD${it.codigo}^FS\n^FO10,${y+275}^GB790,1,1^FS\n`;
+                    zpl += `^FO20,${y+65}^A0N,30,30^FB750,2,0,L,0^FD${utils.sanitizeText(it.nome)}^FS\n^FO20,${y+130}^A0N,28,28^FD${addr}^FS\n`;
+                    if (it.validade) zpl += `^FO320,${y+130}^A0N,28,28^FDVAL: ${utils.sanitizeText(it.validade)}^FS\n`;
+                    zpl += `^BY2,3,80^FO60,${y+170}^BCN,80,Y,N,N^FD${it.codigo}^FS\n^FO10,${y+275}^GB790,1,1^FS\n`;
                 });
                 zpl += '^XZ\n';
             }
