@@ -480,6 +480,7 @@ import { firebaseConfig } from "../js/firebase-config.js";
                     <div style="margin-top: 20px;">
                         <button onclick="window.copyZPL2()" class="btn-primary" style="margin-bottom: 8px;">Copiar ZPL (2 colunas)</button>
                         <button onclick="window.copyZPL4()" class="btn-secondary" style="width: 100%;">Copiar ZPL (4 produtos)</button>
+                        <button onclick="window.printLabelsA4()" class="btn-print" style="width: 100%; margin-top: 8px;"><i class="fas fa-print"></i> Imprimir A4 (impressora normal)</button>
                         <button onclick="window.clearQueue('print')" class="btn-secondary" style="width: 100%; margin-top: 8px; background: var(--danger); color: white;">Limpar Fila</button>
                     </div>
                 </div>
@@ -660,6 +661,65 @@ import { firebaseConfig } from "../js/firebase-config.js";
         });
     };
     
+    // Impressão das etiquetas em papel A4 (impressora normal), 10 por folha
+    window.printLabelsA4 = () => {
+        const printQueueRef = ref(db, `${cpIdAtual}/print_queue`);
+        get(printQueueRef).then((snap) => {
+            const items = snap.exists() ? Object.values(snap.val()) : [];
+            if (items.length === 0) { mostrarToast('Fila vazia', 'error'); return; }
+            const etiquetas = items.map((it, idx) => {
+                const addr = `RUA: ${utils.formatCoord(it.rua)} RCK: ${utils.formatCoord(it.rck)} ${it.lin || '-'}/${it.col || '-'}`;
+                return `<div class="etiqueta">
+                    <div class="codigo">${utils.escapeHtml(utils.cleanId(it.codigo))}</div>
+                    <div class="nome">${utils.escapeHtml(it.nome || '-')}</div>
+                    <div class="linha"><span>${utils.escapeHtml(addr)}</span>${it.qtyItems ? `<span class="qtd">Q:${utils.escapeHtml(it.qtyItems)}</span>` : ''}</div>
+                    ${it.validade ? `<div class="validade">VAL: ${utils.escapeHtml(it.validade)}</div>` : ''}
+                    <svg class="barcode" id="barcode_${idx}"></svg>
+                </div>`;
+            }).join('');
+            const codigos = JSON.stringify(items.map(it => String(it.codigo || '')));
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Etiquetas A4 - ${cpNomeAtual}</title>
+                    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"><\/script>
+                    <style>
+                        * { margin: 0; padding: 0; box-sizing: border-box; }
+                        body { font-family: Arial, Helvetica, sans-serif; background: white; color: #000; }
+                        .toolbar { padding: 12px; text-align: center; }
+                        .toolbar button { padding: 10px 22px; font-size: 14px; font-weight: bold; cursor: pointer; }
+                        .folha { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; padding: 5mm; }
+                        .etiqueta { border: 1px dashed #999; border-radius: 3mm; padding: 4mm 5mm; height: 52mm; overflow: hidden; page-break-inside: avoid; display: flex; flex-direction: column; }
+                        .codigo { font-size: 26pt; font-weight: 900; line-height: 1.05; }
+                        .nome { font-size: 12pt; font-weight: bold; text-transform: uppercase; margin-top: 1mm; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+                        .linha { display: flex; justify-content: space-between; align-items: center; font-size: 11pt; margin-top: 1.5mm; }
+                        .qtd { font-size: 16pt; font-weight: 900; }
+                        .validade { font-size: 12pt; font-weight: 900; margin-top: 1mm; }
+                        .barcode { width: 100%; height: 16mm; margin-top: auto; }
+                        @page { size: A4; margin: 8mm; }
+                        @media print { .toolbar { display: none; } .folha { padding: 0; } }
+                    </style>
+                </head>
+                <body>
+                    <div class="toolbar"><button onclick="window.print()">🖨️ Imprimir etiquetas (${items.length})</button></div>
+                    <div class="folha">${etiquetas}</div>
+                    <script>
+                        var codigos = ${codigos};
+                        window.onload = function() {
+                            codigos.forEach(function(codigo, idx) {
+                                try { JsBarcode('#barcode_' + idx, codigo, { format: 'CODE128', displayValue: true, fontSize: 14, height: 45, margin: 0 }); } catch (e) {}
+                            });
+                            setTimeout(function() { window.print(); }, 400);
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        });
+    };
+
     // MÓDULO REPOSIÇÃO
     function renderReposicao() {
         const configInfo = (spreadsheetConfig && spreadsheetConfig.ABA) ? ` (${spreadsheetConfig.ABA})` : ' (não configurada)';
