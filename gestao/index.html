@@ -22,6 +22,10 @@
 
     <link rel="stylesheet" href="gestao.css">
     <link rel="stylesheet" href="../css/tema.css">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="description" content="OPERA X — Sistema Integrado de Gestão Logística">
+    <link rel="icon" type="image/svg+xml" href="../icon.svg">
+    <link rel="manifest" href="../manifest.json">
 </head>
 <body>
 
@@ -90,5 +94,6 @@
 <div class="modal" id="modalIncGrid" onclick="if(event.target===this)window.fecharModalIncGrid()"><div class="modal-content inc-grid-modal"><div class="modal-header"><h2>⚠️ Inconsistências Ativas</h2><div class="modal-close" onclick="window.fecharModalIncGrid()">×</div></div><div id="incGridBody"></div><button class="btn-cancelar" onclick="window.fecharModalIncGrid()">FECHAR</button></div></div>
 
 <script type="module" src="gestao.js"></script>
+    <script src="../js/nav.js" defer></script>
 </body>
 </html>
