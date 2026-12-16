@@ -261,70 +261,85 @@ import { firebaseConfig } from "../js/firebase-config.js";
     // ============================================
     // FUNÇÃO CORRIGIDA DE PARSE CSV (ROBUSTA)
     // ============================================
+    function dividirLinhaCSV(linha, delimitador) {
+        const colunas = [];
+        let atual = '';
+        let dentroAspas = false;
+        for (let i = 0; i < linha.length; i++) {
+            const c = linha[i];
+            if (c === '"') {
+                if (dentroAspas && linha[i + 1] === '"') { atual += '"'; i++; }
+                else dentroAspas = !dentroAspas;
+            } else if (c === delimitador && !dentroAspas) {
+                colunas.push(atual); atual = '';
+            } else atual += c;
+        }
+        colunas.push(atual);
+        return colunas.map(v => v.trim());
+    }
+
+    function parseDataPlanilha(valor) {
+        if (!valor) return null;
+        const texto = String(valor).trim();
+        let m = texto.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
+        if (m) {
+            let dia = parseInt(m[1]), mes = parseInt(m[2]);
+            if (mes > 12 && dia <= 12) { const t = dia; dia = mes; mes = t; }
+            const d = new Date(parseInt(m[3]), mes - 1, dia);
+            return isNaN(d.getTime()) ? null : d;
+        }
+        m = texto.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (m) {
+            const d = new Date(parseInt(m[1]), parseInt(m[2]) - 1, parseInt(m[3]));
+            return isNaN(d.getTime()) ? null : d;
+        }
+        m = texto.match(/^(\d{1,2})[\/-](\d{1,2})$/);
+        if (m) {
+            const d = new Date(new Date().getFullYear(), parseInt(m[2]) - 1, parseInt(m[1]));
+            return isNaN(d.getTime()) ? null : d;
+        }
+        const tentativa = new Date(texto);
+        return isNaN(tentativa.getTime()) ? null : tentativa;
+    }
+
+    function parseNumeroPlanilha(valor) {
+        if (!valor) return 0;
+        const limpo = String(valor).trim().replace(/\./g, '').replace(',', '.');
+        return parseInt(limpo) || 0;
+    }
+
     function parseCSV(csvText) {
-        // 1. Divide as linhas tratando Windows (\r\n) e Linux (\n)
         const linhas = csvText.split(/\r?\n/);
         if (linhas.length < 2) return [];
-        
+        const primeira = linhas.find(l => l.trim()) || '';
+        const delimitador = primeira.includes(';') && !primeira.includes('","') ? ';' : ',';
         const dados = [];
-        let totalProcessados = 0;
         let totalIgnorados = 0;
-
-        for (let i = 0; i < linhas.length; i++) {
-            const linha = linhas[i].trim();
+        for (const linhaBruta of linhas) {
+            const linha = linhaBruta.trim();
             if (!linha) continue;
-
-            // 2. Regex poderosa para separar colunas por vírgula, ignorando vírgulas dentro de aspas
-            const colunas = linha.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || linha.split(',');
-            
-            // Função auxiliar para limpar aspas e espaços
-            const clean = (val) => val ? val.replace(/^"|"$/g, '').trim() : "";
-
-            // Mapeamento das colunas (Baseado na sua planilha):
+            const colunas = dividirLinhaCSV(linha, delimitador);
             // [0]Data, [1]Unidade, [2]Nome, [3]Pedidos, [4]Itens, [5]Início, [6]Fim
-            const dataRaw = clean(colunas[0]);
-            const nome = clean(colunas[2]);
-            const qtd = parseInt(clean(colunas[3])) || 0;
-            const itens = parseInt(clean(colunas[4])) || 0;
-            const inicioRaw = clean(colunas[5]);
-            const fimRaw = clean(colunas[6]);
-
-            // Validação: Ignora cabeçalho e linhas vazias
-            if (nome && nome.toUpperCase() !== 'NOME' && !nome.includes('TOTAL') && (qtd > 0 || itens > 0)) {
-                
-                // Tratamento de Data (DD/MM/YYYY)
-                let dataObj = null;
-                const partesData = dataRaw.split('/');
-                if (partesData.length === 3) {
-                    dataObj = new Date(partesData[2], partesData[1] - 1, partesData[0]);
-                } else {
-                    // Tenta formato americano caso o Google mude
-                    const tentativaData = new Date(dataRaw);
-                    if (!isNaN(tentativaData)) dataObj = tentativaData;
-                }
-
-                if (dataObj && !isNaN(dataObj.getTime())) {
-                    dados.push({
-                        data: dataObj,
-                        nome: nome.toUpperCase(),
-                        qtd: qtd,
-                        itens: itens,
-                        tempo: calcularDiferencaTempo(parseHoraStr(inicioRaw), parseHoraStr(fimRaw))
-                    });
-                    totalProcessados++;
-                } else {
-                    totalIgnorados++;
-                }
-            } else {
-                totalIgnorados++;
+            const nome = (colunas[2] || '').trim();
+            const qtd = parseNumeroPlanilha(colunas[3]);
+            const itens = parseNumeroPlanilha(colunas[4]);
+            if (!nome || nome.toUpperCase() === 'NOME' || nome.toUpperCase().includes('TOTAL') || (qtd <= 0 && itens <= 0)) {
+                totalIgnorados++; continue;
             }
+            const dataObj = parseDataPlanilha(colunas[0]);
+            if (!dataObj) { totalIgnorados++; continue; }
+            dados.push({
+                data: dataObj,
+                nome: nome.toUpperCase(),
+                qtd: qtd,
+                itens: itens,
+                tempo: calcularDiferencaTempo(parseHoraStr(colunas[5]), parseHoraStr(colunas[6]))
+            });
         }
-        
-        console.log(`📈 Total de registros válidos processados: ${totalProcessados}`);
-        console.log(`⚠️ Total de registros ignorados: ${totalIgnorados}`);
+        console.log(`📈 Registros válidos: ${dados.length} | ignorados: ${totalIgnorados}`);
         return dados;
     }
-    
+
     function parseHoraStr(val) {
         if (!val) return null;
         let horaStr = String(val).trim();
@@ -369,7 +384,9 @@ import { firebaseConfig } from "../js/firebase-config.js";
         const dados = await carregarPlanilhaMultiMetodo(unidade.sheetId, unidade.aba);
         
         if (dados.length > 0) {
-            notificar(`✅ Planilha OK! ${dados.length} registros encontrados.`, false);
+            const datas = dados.map(d => d.data).sort((a, b) => a - b);
+            const fmt = (d) => d.toLocaleDateString('pt-BR');
+            notificar(`✅ Planilha OK! ${dados.length} registros (${fmt(datas[0])} a ${fmt(datas[datas.length - 1])}).`, false);
             console.log('Primeiros registros:', dados.slice(0, 5));
         } else {
             notificar(`❌ Nenhum dado encontrado. Verifique se a planilha está pública e as colunas corretas.`, true);
@@ -458,7 +475,8 @@ import { firebaseConfig } from "../js/firebase-config.js";
                 dadosUnidades[unidade.id] = dados;
                 
                 if (dados.length > 0) {
-                    notificar(`✅ ${unidade.nome}: ${dados.length} pedidos carregados`);
+                    const datas = dados.map(d => d.data).sort((a, b) => a - b);
+                    notificar(`✅ ${unidade.nome}: ${dados.length} registros (${datas[0].toLocaleDateString('pt-BR')} a ${datas[datas.length - 1].toLocaleDateString('pt-BR')})`);
                     console.log(`📊 ${unidade.nome}:`, dados.slice(0, 3));
                 } else {
                     notificar(`⚠️ ${unidade.nome}: Nenhum dado encontrado. Verifique a planilha.`, true);
