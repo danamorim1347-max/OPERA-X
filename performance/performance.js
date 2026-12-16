@@ -207,6 +207,9 @@ import { firebaseConfig } from "../js/firebase-config.js";
     function extrairSheetId(valor) {
         if (!valor) return '';
         const texto = String(valor).trim();
+        const publicado = texto.match(/\/spreadsheets\/d\/e\/(2PACX-[a-zA-Z0-9-_]+)/);
+        if (publicado) return publicado[1];
+        if (texto.startsWith('2PACX-')) return texto;
         const doLink = texto.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
         if (doLink) return doLink[1];
         const doParam = texto.match(/[?&]id=([a-zA-Z0-9-_]+)/);
@@ -217,50 +220,63 @@ import { firebaseConfig } from "../js/firebase-config.js";
     // ============================================
     // FUNÇÃO CORRIGIDA DE LEITURA DA PLANILHA (MULTI MÉTODO)
     // ============================================
+    async function carregarPlanilhaPublicada(sheetId, abaNome) {
+        const base = `https://docs.google.com/spreadsheets/d/e/${sheetId}`;
+        let gid = null;
+        try {
+            const respHtml = await fetch(`${base}/pubhtml`);
+            if (respHtml.ok) {
+                const html = await respHtml.text();
+                const botoes = [...html.matchAll(/gid=(\d+)[^>]*>([^<]+)</g)];
+                const alvo = (abaNome || '').trim().toUpperCase();
+                const achado = botoes.find(b => b[2].trim().toUpperCase() === alvo) ||
+                               botoes.find(b => b[2].trim().toUpperCase().includes(alvo));
+                if (achado) gid = achado[1];
+            }
+        } catch (e) { console.error('Falha ao listar abas publicadas:', e); }
+        const urls = gid
+            ? [`${base}/pub?gid=${gid}&single=true&output=csv`]
+            : [`${base}/pub?output=csv`];
+        for (const url of urls) {
+            try {
+                const response = await fetch(url);
+                if (response.ok) {
+                    const csvText = await response.text();
+                    if (!csvText.trim().startsWith('<')) {
+                        const dados = parseCSV(csvText);
+                        if (dados.length > 0) return dados;
+                    }
+                }
+            } catch (e) { console.error('Falha na planilha publicada:', e); }
+        }
+        return [];
+    }
+
     async function carregarPlanilhaMultiMetodo(sheetIdBruto, abaNome) {
         const sheetId = extrairSheetId(sheetIdBruto);
         if (!sheetId || !abaNome) return [];
-        
-        // Tentativa principal: Google Viz (mais estável para abas específicas)
+        if (sheetId.startsWith('2PACX-')) return carregarPlanilhaPublicada(sheetId, abaNome);
         try {
             const urlCSV = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(abaNome)}`;
             const response = await fetch(urlCSV);
-            
             if (response.ok) {
                 const csvText = await response.text();
-                console.log("📊 Dados brutos recebidos da planilha:", csvText.substring(0, 200));
                 const dados = parseCSV(csvText);
-                if (dados.length > 0) {
-                    console.log(`✅ Método GViz funcionou! ${dados.length} linhas processadas`);
-                    return dados;
-                }
+                if (dados.length > 0) return dados;
             }
-        } catch (e) {
-            console.error('Falha no método Gviz:', e);
-        }
-        
-        // Tentativa secundária: Publicação direta (caso a planilha tenha sido "Publicada na Web")
+        } catch (e) { console.error('Falha no método Gviz:', e); }
         try {
             const urlPublic = `https://docs.google.com/spreadsheets/d/${sheetId}/pub?output=csv`;
             const response = await fetch(urlPublic);
             if (response.ok) {
                 const csvText = await response.text();
                 const dados = parseCSV(csvText);
-                if (dados.length > 0) {
-                    console.log(`✅ Método Public funcionou! ${dados.length} linhas processadas`);
-                    return dados;
-                }
+                if (dados.length > 0) return dados;
             }
-        } catch (e) {
-            console.error('Falha no método Public:', e);
-        }
-        
+        } catch (e) { console.error('Falha no método Public:', e); }
         return [];
     }
-    
-    // ============================================
-    // FUNÇÃO CORRIGIDA DE PARSE CSV (ROBUSTA)
-    // ============================================
+
     function dividirLinhaCSV(linha, delimitador) {
         const colunas = [];
         let atual = '';
@@ -315,25 +331,41 @@ import { firebaseConfig } from "../js/firebase-config.js";
         const delimitador = primeira.includes(';') && !primeira.includes('","') ? ';' : ',';
         const dados = [];
         let totalIgnorados = 0;
+        let col = { data: 0, nome: 2, qtd: 3, itens: 4, inicio: 5, fim: 6 };
+        let ultimaData = null;
         for (const linhaBruta of linhas) {
             const linha = linhaBruta.trim();
             if (!linha) continue;
             const colunas = dividirLinhaCSV(linha, delimitador);
-            // [0]Data, [1]Unidade, [2]Nome, [3]Pedidos, [4]Itens, [5]Início, [6]Fim
-            const nome = (colunas[2] || '').trim();
-            const qtd = parseNumeroPlanilha(colunas[3]);
-            const itens = parseNumeroPlanilha(colunas[4]);
+            const cab = colunas.map(c => c.toUpperCase());
+            if (cab.some(c => c.includes('ESTOQUISTA') || c === 'NOME') && cab.some(c => c.includes('PEDIDO'))) {
+                const idx = (termos, padrao) => { const i = cab.findIndex(c => termos.some(t => c.includes(t))); return i >= 0 ? i : padrao; };
+                col = {
+                    data: idx(['DATA'], 0),
+                    nome: idx(['ESTOQUISTA', 'NOME', 'COLABORADOR'], 2),
+                    qtd: idx(['PEDIDO'], 3),
+                    itens: idx(['ITEM', 'ITENS'], 4),
+                    inicio: idx(['INÍCIO', 'INICIO'], 5),
+                    fim: idx(['FIM'], 6)
+                };
+                continue;
+            }
+            const nome = (colunas[col.nome] || '').trim();
+            const qtd = parseNumeroPlanilha(colunas[col.qtd]);
+            const itens = parseNumeroPlanilha(colunas[col.itens]);
             if (!nome || nome.toUpperCase() === 'NOME' || nome.toUpperCase().includes('TOTAL') || (qtd <= 0 && itens <= 0)) {
                 totalIgnorados++; continue;
             }
-            const dataObj = parseDataPlanilha(colunas[0]);
+            const dataLinha = parseDataPlanilha(colunas[col.data]);
+            if (dataLinha) ultimaData = dataLinha;
+            const dataObj = dataLinha || ultimaData;
             if (!dataObj) { totalIgnorados++; continue; }
             dados.push({
                 data: dataObj,
                 nome: nome.toUpperCase(),
                 qtd: qtd,
                 itens: itens,
-                tempo: calcularDiferencaTempo(parseHoraStr(colunas[5]), parseHoraStr(colunas[6]))
+                tempo: calcularDiferencaTempo(parseHoraStr(colunas[col.inicio]), parseHoraStr(colunas[col.fim]))
             });
         }
         console.log(`📈 Registros válidos: ${dados.length} | ignorados: ${totalIgnorados}`);
