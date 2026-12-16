@@ -28,6 +28,18 @@ Sistema web para a operação logística do dia a dia: reposição de estoque, a
 - Chart.js
 - SheetJS (XLSX) e jsPDF
 
+## Estrutura do código
+
+```
+index.html          Reposição
+dashbort.html       Monitor de Performance
+validade.html       Controle de Validades
+css/                Estilos de cada módulo
+js/                 Scripts de cada módulo
+```
+
+Cada módulo tem seu próprio CSS e JavaScript em `css/` e `js/`, com o mesmo nome do módulo (`reposicao`, `performance` e `validade`).
+
 ## Como usar
 
 Abra o módulo desejado no navegador. Os dados são sincronizados em tempo real pelo Firebase, então a operação acompanha as atualizações sem recarregar a página.
