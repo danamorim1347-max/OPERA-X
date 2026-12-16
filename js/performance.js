@@ -1,4 +1,7 @@
 // OPERA X — Monitor de Performance
+    // TODO(segurança): a chave antiga do imgbb foi removida do código. Gere uma chave nova
+    // e avalie migrar as fotos para o Firebase Storage com regras de login.
+    const IMGBB_API_KEY = '';
 // ============================================================
     // CONFIGURAÇÃO
     // ============================================================
@@ -20,6 +23,37 @@
     };
     firebase.initializeApp(FIREBASE_CONFIG);
     const db = firebase.database();
+
+    // --- Login obrigatório (Firebase Auth) ---
+    (function operaAuthGate() {
+        const overlay = document.createElement('div');
+        overlay.id = 'opera-login';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0f172a;display:flex;align-items:center;justify-content:center;font-family:sans-serif';
+        overlay.innerHTML = '<form id="opera-login-form" style="background:#1e293b;padding:32px;border-radius:16px;width:min(92vw,360px);color:#fff">'
+            + '<h2 style="margin:0 0 4px;font-size:22px">OPERA X</h2>'
+            + '<p style="margin:0 0 20px;color:#94a3b8;font-size:14px">Entre para acessar o sistema</p>'
+            + '<input id="opera-login-email" type="email" required placeholder="E-mail" autocomplete="username" style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:12px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff">'
+            + '<input id="opera-login-senha" type="password" required placeholder="Senha" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:12px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff">'
+            + '<p id="opera-login-erro" style="display:none;color:#f87171;font-size:13px;margin:0 0 12px"></p>'
+            + '<button type="submit" style="width:100%;padding:12px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">Entrar</button></form>';
+        document.body.appendChild(overlay);
+        firebase.auth().onAuthStateChanged(user => { overlay.style.display = user ? 'none' : 'flex'; });
+        overlay.querySelector('#opera-login-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            const erro = overlay.querySelector('#opera-login-erro');
+            erro.style.display = 'none';
+            try {
+                await firebase.auth().signInWithEmailAndPassword(
+                    overlay.querySelector('#opera-login-email').value.trim(),
+                    overlay.querySelector('#opera-login-senha').value);
+                location.reload();
+            } catch (err) {
+                erro.textContent = 'Não foi possível entrar. Confira e-mail e senha.';
+                erro.style.display = 'block';
+            }
+        });
+    })();
+
 
     let dadosVitoria = [], dadosPinheiro = [];
     let estoqueVitoria = [], estoquePinheiro = [];
@@ -547,7 +581,7 @@
             const fd = new FormData();
             fd.append('image', file);
             try {
-                const res = await fetch('https://api.imgbb.com/1/upload?key=6161a9db426f51baa788f0823269c981', { method: 'POST', body: fd });
+                const res = await fetch('https://api.imgbb.com/1/upload?key=' + IMGBB_API_KEY + '', { method: 'POST', body: fd });
                 const r = await res.json();
                 if (r.success) db.ref('fotos_separadores/' + nome.replace(/\s/g, '_')).set(r.data.url);
                 notificar("📸 Foto enviada!");
