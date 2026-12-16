@@ -1,0 +1,163 @@
+/* ============================================================
+   OPERA X — Tema compartilhado
+   Identidade única para todas as telas. Carregado depois do CSS
+   de cada módulo; aqui ficam só os padrões visuais comuns.
+   ============================================================ */
+
+:root {
+    --bg-primary: #edf1f7;
+    --bg-secondary: #ffffff;
+    --text-primary: #0f172a;
+    --text-secondary: #64748b;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --accent-2: #7c3aed;
+    --success: #059669;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --danger-dark: #b91c1c;
+    --info: #2563eb;
+    --border: #e2e8f0;
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 24px -12px rgba(15, 23, 42, .18);
+    --radius: 14px;
+    --radius-sm: 10px;
+}
+
+body.dark-mode,
+body.tema-escuro {
+    --bg-primary: #0b1120;
+    --bg-secondary: #111a2e;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --accent: #6366f1;
+    --accent-hover: #818cf8;
+    --accent-2: #a78bfa;
+    --border: #1e293b;
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px -12px rgba(0, 0, 0, .55);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+    background:
+        radial-gradient(1100px 480px at 85% -10%, rgba(99, 102, 241, .14), transparent 60%),
+        radial-gradient(900px 420px at -10% 0%, rgba(124, 58, 237, .10), transparent 55%),
+        var(--bg-primary);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+::selection { background: rgba(99, 102, 241, .28); }
+
+/* Barra de rolagem discreta */
+* { scrollbar-width: thin; scrollbar-color: rgba(100, 116, 139, .45) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, .45); border-radius: 99px; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* Foco visível e consistente (teclado) */
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+/* Cabeçalhos */
+.header, header {
+    backdrop-filter: saturate(1.4) blur(10px);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+}
+
+/* Cards e superfícies */
+.module-card, .metric-card, .status-card, .top-card, .card,
+.modal-content, .modal-confirm-content, .login-card, .blocked-card {
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--card-shadow);
+}
+
+.module-card, .metric-card, .status-card {
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.module-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(99, 102, 241, .45);
+    box-shadow: 0 2px 4px rgba(15, 23, 42, .06), 0 18px 36px -16px rgba(79, 70, 229, .35);
+}
+
+/* Botões */
+button, .btn, .btn-primary, .filtro-btn {
+    border-radius: var(--radius-sm);
+    transition: transform .12s ease, filter .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+button:active, .btn:active { transform: translateY(1px) scale(.99); }
+.btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border: none;
+    box-shadow: 0 8px 20px -8px rgba(79, 70, 229, .55);
+}
+.btn-primary:hover { filter: brightness(1.07); }
+
+/* Campos */
+input, select, textarea {
+    border-radius: var(--radius-sm);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+input:focus, select:focus, textarea:focus {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, .18);
+    outline: none;
+}
+
+/* Tabelas */
+table { border-collapse: separate; border-spacing: 0; }
+thead th {
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+tbody tr { transition: background-color .12s ease; }
+tbody tr:hover { background: rgba(99, 102, 241, .05); }
+
+/* Badges e etiquetas */
+.cp-badge, .role-badge { border-radius: 99px; font-weight: 600; }
+
+/* Modais */
+.modal, .login-overlay, .loading-overlay {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+.modal-content, .modal-confirm-content { animation: opera-sobe .22s ease both; }
+@keyframes opera-sobe {
+    from { opacity: 0; transform: translateY(10px) scale(.99); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* Toasts */
+.toast { border-radius: var(--radius-sm); box-shadow: var(--card-shadow); }
+
+/* Alvos de toque confortáveis no celular */
+@media (max-width: 768px) {
+    button, .btn, .filtro-btn, select, input[type="text"], input[type="email"],
+    input[type="password"], input[type="search"], input[type="number"] {
+        min-height: 44px;
+    }
+    .module-card:hover { transform: none; }
+}
+
+/* Respeita quem prefere menos movimento */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Impressão limpa */
+@media print {
+    body { background: #fff; }
+    .header, header, .theme-toggle, .btn-logout { display: none !important; }
+}
