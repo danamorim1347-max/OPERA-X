@@ -182,8 +182,8 @@ import { firebaseConfig } from "../js/firebase-config.js";
                     <input type="text" id="configNome_${idx}" class="config-field" value="${unidade.nome.replace(/"/g, '&quot;')}">
                 </div>
                 <div class="mb-2">
-                    <label class="config-label">ID DA PLANILHA (Google Sheets)</label>
-                    <input type="text" id="configSheet_${idx}" class="config-field" value="${unidade.sheetId}">
+                    <label class="config-label">LINK OU ID DA PLANILHA (Google Sheets)</label>
+                    <input type="text" id="configSheet_${idx}" class="config-field" placeholder="Cole o link da planilha online" value="${unidade.sheetId}">
                 </div>
                 <div class="mb-2">
                     <label class="config-label">NOME DA ABA</label>
@@ -202,10 +202,23 @@ import { firebaseConfig } from "../js/firebase-config.js";
         }
     }
     
+
+    // Aceita o link completo da planilha online ou só o ID
+    function extrairSheetId(valor) {
+        if (!valor) return '';
+        const texto = String(valor).trim();
+        const doLink = texto.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+        if (doLink) return doLink[1];
+        const doParam = texto.match(/[?&]id=([a-zA-Z0-9-_]+)/);
+        if (doParam) return doParam[1];
+        return texto;
+    }
+
     // ============================================
     // FUNÇÃO CORRIGIDA DE LEITURA DA PLANILHA (MULTI MÉTODO)
     // ============================================
-    async function carregarPlanilhaMultiMetodo(sheetId, abaNome) {
+    async function carregarPlanilhaMultiMetodo(sheetIdBruto, abaNome) {
+        const sheetId = extrairSheetId(sheetIdBruto);
         if (!sheetId || !abaNome) return [];
         
         // Tentativa principal: Google Viz (mais estável para abas específicas)
@@ -337,13 +350,19 @@ import { firebaseConfig } from "../js/firebase-config.js";
     }
     
     async function testarPlanilhaUnidade(index) {
+        const nomeInput = document.getElementById(`configNome_${index}`);
+        const sheetInput = document.getElementById(`configSheet_${index}`);
+        const abaInput = document.getElementById(`configAba_${index}`);
+        if (nomeInput) unidadesConfig[index].nome = nomeInput.value.toUpperCase();
+        if (sheetInput) unidadesConfig[index].sheetId = extrairSheetId(sheetInput.value);
+        if (abaInput) unidadesConfig[index].aba = abaInput.value.trim();
         const unidade = unidadesConfig[index];
         if (!unidade) return;
         
         notificar(`🔍 Testando planilha da unidade "${unidade.nome}"...`);
         
         if (!unidade.sheetId || !unidade.aba) {
-            notificar(`❌ Configure o ID da planilha e o nome da aba primeiro!`, true);
+            notificar(`❌ Cole o link (ou ID) da planilha e o nome da aba primeiro!`, true);
             return;
         }
         
@@ -375,7 +394,7 @@ import { firebaseConfig } from "../js/firebase-config.js";
             const sheetInput = document.getElementById(`configSheet_${i}`);
             const abaInput = document.getElementById(`configAba_${i}`);
             if (nomeInput) unidadesConfig[i].nome = nomeInput.value.toUpperCase();
-            if (sheetInput) unidadesConfig[i].sheetId = sheetInput.value.trim();
+            if (sheetInput) unidadesConfig[i].sheetId = extrairSheetId(sheetInput.value);
             if (abaInput) unidadesConfig[i].aba = abaInput.value.trim();
         }
         
