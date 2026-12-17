@@ -45,10 +45,8 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
     let usuarioAtual = null;
     
     function formatarEndereco(estacao, rack, linha, coluna) {
-        const limpar = (v) => String(v || '').replace(/^(rua|rack|rck|estacao|estação|linha|coluna|lin|col)\s*/gi, '').trim();
-        const parts = [estacao, rack, linha, coluna].map(limpar).filter(v => v && v !== '-' && v.toLowerCase() !== 'null');
-        if (!parts.length) return 'S/E';
-        return parts.map(v => /^\d+$/.test(v) ? v.padStart(2, '0') : v).join('.');
+        const parts = [estacao, rack, linha, coluna].map(v => String(v || '').trim()).filter(v => v && v !== '-' && v.toLowerCase() !== 'null');
+        return parts.length > 0 ? parts.join(' - ') : 'S/E';
     }
     
     function gerarIdValido(b, t, r) { 
