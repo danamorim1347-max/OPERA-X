@@ -12,7 +12,7 @@
     var nav = document.createElement('nav');
     nav.className = 'opera-nav';
     nav.setAttribute('aria-label', 'Módulos do OPERA X');
-    nav.innerHTML = modulos.map(function (m) {
+    nav.innerHTML = '<div class="nav-brand">OPERA X<small>WMS · GESTÃO LOGÍSTICA</small></div>' + modulos.map(function (m) {
         var ativo = m.id === atual ? ' class="ativo" aria-current="page"' : '';
         return '<a href="' + m.href + '"' + ativo + '><i class="fas ' + m.icone + '"></i><span>' + m.rotulo + '</span></a>';
     }).join('');

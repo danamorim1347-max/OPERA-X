@@ -206,3 +206,116 @@ body.com-opera-nav { padding-bottom: 92px; }
     box-shadow: 0 8px 18px -8px rgba(79, 70, 229, .6);
 }
 @media print { .opera-nav { display: none !important; } body.com-opera-nav { padding-bottom: 0; } }
+
+/* ============================================================
+   OPERA X WMS — identidade profissional de armazém
+   Barra lateral navy no desktop, barra inferior no celular,
+   superfícies planas, tabelas densas e códigos monoespaçados.
+   ============================================================ */
+:root {
+    --wms-navy: #0b1f3a;
+    --wms-navy-2: #12294d;
+    --wms-blue: #2563eb;
+    --wms-cyan: #0891b2;
+    --bg-primary: #eef2f7;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-2: #0891b2;
+    --radius: 10px;
+    --radius-sm: 8px;
+    --card-shadow: 0 1px 2px rgba(11,31,58,.06), 0 4px 14px -8px rgba(11,31,58,.18);
+}
+body {
+    background: var(--bg-primary);
+    font-size: 14px;
+    letter-spacing: .1px;
+}
+body.dark-mode { --bg-primary: #0a1424; }
+
+/* Cabeçalhos de módulo: faixa navy WMS */
+.header, .module-header, header {
+    background: linear-gradient(90deg, var(--wms-navy), var(--wms-navy-2)) !important;
+    color: #fff !important;
+    border-bottom: 3px solid var(--wms-cyan) !important;
+    box-shadow: 0 6px 18px -10px rgba(11,31,58,.55);
+}
+.header h1, .header h2, .module-header h1, .module-header h2, header h1, header h2 { color: #fff !important; letter-spacing: .4px; text-transform: uppercase; font-size: 1.05rem; }
+.header p, .module-header p, header p { color: #bcd3f5 !important; }
+
+/* Cards planos e densos */
+.module-card, .metric-card, .status-card, .top-card, .card,
+.modal-content, .modal-confirm-content, .login-card, .blocked-card,
+.compare-card, .stock-card, .queue-item {
+    border-radius: var(--radius) !important;
+    border: 1px solid #dbe4f0 !important;
+    box-shadow: var(--card-shadow) !important;
+}
+.module-card { text-align: left !important; border-top: 4px solid var(--wms-blue) !important; transition: transform .15s, box-shadow .15s; }
+.module-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -12px rgba(11,31,58,.35) !important; }
+.module-card h3 { text-transform: uppercase; letter-spacing: .4px; font-size: .95rem; }
+.module-icon { background: linear-gradient(135deg, var(--wms-navy), var(--wms-blue)) !important; color: #fff !important; border-radius: 10px !important; }
+
+/* Botões operacionais */
+.btn-primary, .btn-print, button[class*="primary"] {
+    background: linear-gradient(135deg, var(--wms-blue), var(--wms-cyan)) !important;
+    border-radius: 8px !important; font-weight: 800 !important;
+    text-transform: uppercase; letter-spacing: .5px; font-size: .8rem;
+    box-shadow: 0 6px 14px -8px rgba(37,99,235,.8);
+}
+.btn-secondary, .btn-back, .filter-btn, .filtro-btn { border-radius: 8px !important; font-weight: 700; }
+.filter-btn.active, .filtro-btn.active { background: var(--wms-navy) !important; color: #fff !important; }
+
+/* Campos: leitura rápida, código monoespaçado */
+input, select, textarea {
+    border-radius: 8px !important;
+    border: 1.5px solid #c7d3e4 !important;
+    background: #fff !important; color: #0f172a !important;
+    min-height: 42px;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--wms-blue) !important; box-shadow: 0 0 0 3px rgba(37,99,235,.18) !important; outline: none !important; }
+input[placeholder*="ódigo"], input[placeholder*="odigo"], .font-mono, code { font-family: "JetBrains Mono", Consolas, monospace !important; letter-spacing: .5px; }
+label { text-transform: uppercase; letter-spacing: .6px; font-size: .7rem !important; font-weight: 800 !important; color: #52657f !important; }
+
+/* Tabelas densas de WMS */
+table { font-size: .82rem; }
+thead th, .ranking-table th {
+    background: var(--wms-navy) !important; color: #dbeafe !important;
+    text-transform: uppercase; letter-spacing: .6px; font-size: .68rem !important;
+    position: sticky; top: 0; z-index: 2;
+}
+tbody tr:nth-child(even) { background: #f4f8fd; }
+tbody tr:hover { background: #e8f1fe !important; }
+td, th { padding: 7px 9px !important; }
+
+/* KPIs e status */
+.metric-value, .compare-stat-value, .status-card b { font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+.badge, .role-badge, .cp-badge, .status-badge { border-radius: 999px !important; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; font-size: .65rem !important; }
+.toast { border-radius: 10px !important; border-left: 5px solid var(--wms-cyan) !important; font-weight: 700; }
+
+/* Navegação: lateral navy no desktop */
+.opera-nav {
+    position: fixed; z-index: 9990; display: flex;
+    background: linear-gradient(180deg, var(--wms-navy), #081831);
+    box-shadow: 0 10px 30px -12px rgba(8,24,49,.6);
+}
+.opera-nav a {
+    display: flex; align-items: center; gap: 10px; color: #a9c2e4;
+    text-decoration: none; font-weight: 700; font-size: .82rem;
+    padding: 12px 16px; border-left: 4px solid transparent;
+}
+.opera-nav a:hover { color: #fff; background: rgba(255,255,255,.06); }
+.opera-nav a.ativo { color: #fff; background: rgba(37,99,235,.28); border-left-color: var(--wms-cyan); }
+.opera-nav .nav-brand { color: #fff; font-weight: 900; letter-spacing: 1px; padding: 18px 16px 12px; font-size: 1rem; }
+.opera-nav .nav-brand small { display: block; color: #7dd3fc; font-size: .6rem; letter-spacing: 2px; }
+@media (min-width: 901px) {
+    .opera-nav { left: 0; top: 0; bottom: 0; width: 196px; flex-direction: column; padding-top: 6px; }
+    body.com-opera-nav { padding-left: 196px; }
+}
+@media (max-width: 900px) {
+    .opera-nav { left: 0; right: 0; bottom: 0; flex-direction: row; justify-content: space-around; padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); }
+    .opera-nav .nav-brand { display: none; }
+    .opera-nav a { flex-direction: column; gap: 2px; padding: 7px 8px; font-size: .62rem; border-left: none; border-top: 3px solid transparent; }
+    .opera-nav a.ativo { border-top-color: var(--wms-cyan); }
+    body.com-opera-nav { padding-bottom: 68px; }
+}
+@media print { .opera-nav { display: none !important; } body.com-opera-nav { padding: 0 !important; } }
