@@ -116,17 +116,18 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         const select = document.getElementById('unidadeSelect');
         if (!select) return;
         
-        select.innerHTML = '<option value="COMPARE">📊 COMPARATIVO</option>';
+        select.innerHTML = unidadesConfig.length > 1 ? '<option value="COMPARE">📊 COMPARATIVO</option>' : '';
         
         unidadesConfig.forEach((unidade, index) => {
             const corIcon = unidade.cor || coresDisponiveis[index % coresDisponiveis.length];
             select.innerHTML += `<option value="${unidade.id}" style="color: ${corIcon}">🏪 ${unidade.nome}</option>`;
         });
         
+        if (unidadesConfig.length <= 1 && modoAtual === 'COMPARE') modoAtual = null;
         if (modoAtual === null && unidadesConfig.length > 0) {
-            modoAtual = 'COMPARE';
+            modoAtual = unidadesConfig.length > 1 ? 'COMPARE' : unidadesConfig[0].id;
         }
-        select.value = modoAtual || 'COMPARE';
+        select.value = modoAtual || '';
     }
     
     async function carregarTodosEstoques() {
@@ -574,7 +575,9 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         
         if (modoAtual === 'COMPARE') {
             if (unidadesConfig.length < 2) {
-                mainContent.innerHTML = `<div class="empty-state"><i class="fas fa-chart-line"></i><h3 class="text-xl font-bold mb-2">📊 Modo Comparativo</h3><p class="text-slate-400">Configure pelo menos 2 unidades.</p><button onclick="window.openConfigModal()" class="btn-primary mt-4"><i class="fas fa-plus mr-2"></i> ADICIONAR UNIDADE</button></div>`;
+                modoAtual = unidadesConfig[0]?.id || null;
+                if (modoAtual) { atualizarUI(); return; }
+                mainContent.innerHTML = `<div class="empty-state"><i class="fas fa-chart-line"></i><h3 class="text-xl font-bold mb-2">Nenhuma unidade configurada</h3><button onclick="window.openConfigModal()" class="btn-primary mt-4"><i class="fas fa-plus mr-2"></i> ADICIONAR UNIDADE</button></div>`;
                 return;
             }
             
