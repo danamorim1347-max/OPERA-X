@@ -96,3 +96,32 @@
         .role-badge { background: rgba(139, 92, 246, 0.2); border: 1px solid rgba(139, 92, 246, 0.3); padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: 600; color: #a78bfa; }
         @media (max-width: 768px) { .grid-2cols { grid-template-columns: 1fr; } .loc-grid { grid-template-columns: repeat(2, 1fr); } .main-header { flex-direction: column; text-align: center; } .main-container { padding: 16px; } }
     
+/* Ferramentas: cards grandes e claros */
+.tools-title { margin-bottom: 14px; }
+.tools-title h2 { font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+.tools-title p { color: var(--text-secondary); font-size: .85rem; margin-top: 2px; }
+.tools-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px; }
+.tool-card {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+    text-align: left; padding: 20px; cursor: pointer;
+    background: var(--bg-secondary); color: var(--text-primary);
+    border: 2px solid var(--border); border-radius: 16px;
+    transition: transform .15s, border-color .15s, box-shadow .15s;
+    font-family: inherit;
+}
+.tool-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.tool-card.active { border-color: var(--accent); box-shadow: 0 10px 24px -12px rgba(79,70,229,.45); background: linear-gradient(160deg, var(--bg-secondary), rgba(99,102,241,.10)); }
+.tool-card .tool-icon {
+    width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
+    font-size: 1.35rem; color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+.tool-card strong { font-size: 1.05rem; font-weight: 800; }
+.tool-card small { color: var(--text-secondary); font-size: .8rem; line-height: 1.45; }
+.tool-card.active strong::after { content: " • aberta"; color: var(--accent); font-size: .72rem; text-transform: uppercase; letter-spacing: .5px; }
+@media (max-width: 768px) {
+    .tools-grid { grid-template-columns: 1fr; gap: 10px; }
+    .tool-card { flex-direction: row; align-items: center; padding: 16px; }
+    .tool-card .tool-icon { width: 46px; height: 46px; flex-shrink: 0; }
+    .tool-card strong, .tool-card small { display: block; }
+}

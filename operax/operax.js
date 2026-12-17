@@ -1058,13 +1058,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
     // CONTROLE DE MÓDULOS
     window.setModulo = async (modulo) => {
         moduloAtual = modulo;
-        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-        if (window.event && window.event.target) window.event.target.classList.add('active');
-        else {
-            const tabMap = { localizar:0, etiquetas:1, reposicao:2 };
-            const tabs = document.querySelectorAll('.tab-btn');
-            if (tabs[tabMap[modulo]]) tabs[tabMap[modulo]].classList.add('active');
-        }
+        document.querySelectorAll('.tool-card').forEach(btn => btn.classList.toggle('active', btn.dataset.modulo === modulo));
         const container = document.getElementById('conteudoModulo');
         if (modulo === 'localizar') {
             container.innerHTML = renderLocalizar();

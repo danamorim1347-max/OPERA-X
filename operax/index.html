@@ -146,10 +146,23 @@
 </div>
 
 <div class="main-container">
-    <div class="tabs-container">
-        <button class="tab-btn active" onclick="window.setModulo('localizar')"><i class="fas fa-search"></i> Localizar</button>
-        <button class="tab-btn" onclick="window.setModulo('etiquetas')"><i class="fas fa-barcode"></i> Etiquetas</button>
-        <button class="tab-btn" onclick="window.setModulo('reposicao')"><i class="fas fa-truck"></i> Reposição</button>
+    <div class="tools-title"><h2><i class="fas fa-screwdriver-wrench"></i> Ferramentas</h2><p>Escolha uma ferramenta para usar</p></div>
+    <div class="tools-grid">
+        <button class="tool-card active" data-modulo="localizar" onclick="window.setModulo('localizar')">
+            <span class="tool-icon"><i class="fas fa-magnifying-glass-location"></i></span>
+            <strong>Localizar produto</strong>
+            <small>Busque pelo código e veja onde o produto está endereçado</small>
+        </button>
+        <button class="tool-card" data-modulo="etiquetas" onclick="window.setModulo('etiquetas')">
+            <span class="tool-icon"><i class="fas fa-barcode"></i></span>
+            <strong>Etiquetas</strong>
+            <small>Gere e imprima etiquetas em ZPL ou folha A4</small>
+        </button>
+        <button class="tool-card" data-modulo="reposicao" onclick="window.setModulo('reposicao')">
+            <span class="tool-icon"><i class="fas fa-truck-ramp-box"></i></span>
+            <strong>Reposição</strong>
+            <small>Controle a fila de reposição e os separadores</small>
+        </button>
     </div>
     <div id="conteudoModulo"></div>
 </div>
