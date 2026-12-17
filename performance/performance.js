@@ -104,7 +104,8 @@ import { carregarBaseProdutos } from "../js/produtos.js";
                 if (data && Array.isArray(data) && data.length > 0) {
                     unidadesConfig = data;
                 } else {
-                    unidadesConfig = [];
+                    unidadesConfig = [{ id: 'principal', nome: (cpNomeAtualLocal || 'PRINCIPAL').toUpperCase(), principal: true, sheetId: '', aba: '', cor: coresDisponiveis[0] }];
+                    set(ref(db, `config_planilhas/${cpIdAtualLocal}/unidades`), unidadesConfig);
                 }
                 atualizarSelectUnidades();
                 resolve();
@@ -449,7 +450,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
             if (abaInput) unidadesConfig[i].aba = abaInput.value.trim();
         }
         
-        const configParaSalvar = unidadesConfig.filter(u => u.sheetId && u.aba);
+        const configParaSalvar = unidadesConfig.filter(u => u.principal || (u.sheetId && u.aba));
         if (db && cpIdAtualLocal) {
             await set(ref(db, `config_planilhas/${cpIdAtualLocal}/unidades`), configParaSalvar);
             notificar(`✅ ${configParaSalvar.length} unidade(s) configurada(s)!`);
@@ -598,8 +599,10 @@ import { carregarBaseProdutos } from "../js/produtos.js";
             const unidade = unidadesConfig.find(u => u.id === modoAtual);
             if (!unidade) { modoAtual = 'COMPARE'; atualizarUI(); return; }
             const dados = dadosUnidades[modoAtual] || [];
-            
-            mainContent.innerHTML = `
+            const avisoAguardando = (!unidade.sheetId || !unidade.aba)
+                ? `<div class="empty-state" style="margin-bottom:12px;"><i class="fas fa-hourglass-half"></i><h3 class="text-xl font-bold mb-2">🏪 ${unidade.nome} — unidade principal</h3><p class="text-slate-400 mb-4">Aguardando as informações: link da planilha e nome da aba.</p><button onclick="window.openConfigModal()" class="btn-primary"><i class="fas fa-cog mr-2"></i> INFORMAR LINK DA PLANILHA</button></div>`
+                : '';
+            mainContent.innerHTML = avisoAguardando + `
                 <div id="individualMetrics" class="grid-metrics"></div>
                 <div class="grid-charts">
                     <div class="card"><div class="card-header"><i class="fas fa-chart-pie mr-1"></i> PARTICIPAÇÃO</div><div class="p-2"><canvas id="chartPizza" style="max-height: 130px;"></canvas><div id="pizzaLegend" class="chart-legend"></div></div></div>
