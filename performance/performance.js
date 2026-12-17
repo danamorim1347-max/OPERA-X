@@ -770,15 +770,16 @@ import { carregarBaseProdutos } from "../js/produtos.js";
     function renderizarStock() {
         const container = document.getElementById('stockCard');
         if (!container) return;
-        const total = produtosBase.length;
-        const comEndereco = produtosBase.filter(temEndereco).length;
+        const produtosFisico = produtosBase.filter(p => parseFloat(String(p.FIS).replace(',', '.')) > 0);
+        const total = produtosFisico.length;
+        const comEndereco = produtosFisico.filter(temEndereco).length;
         const semEndereco = total - comEndereco;
         const perc = total ? Math.round((comEndereco / total) * 100) : 0;
-        container.innerHTML = `<div class="card-header"><i class="fas fa-boxes mr-1"></i> PRODUTOS NO ESTOQUE</div><div class="p-2"><div class="stock-card"><div class="text-2xl font-black" style="color:#4f46e5">${total}</div><div class="text-[8px]">produtos</div><div class="flex justify-between mt-2 text-[9px]"><span>📍 Endereçados: <b>${comEndereco}</b></span><span>${perc}%</span></div><div class="flex justify-between mt-1 text-[9px]"><span>⚠️ Sem endereço: <b>${semEndereco}</b></span><span>${total ? 100 - perc : 0}%</span></div><div class="progress-bar mt-1"><div class="progress-fill" style="width:${perc}%; background:#4f46e5"></div></div><button onclick="window.verSemEndereco()" class="w-full mt-2 text-[8px] text-rose-400">🔍 Ver sem endereço</button></div></div>`;
+        container.innerHTML = `<div class="card-header"><i class="fas fa-boxes mr-1"></i> PRODUTOS NO ESTOQUE</div><div class="p-2"><div class="stock-card"><div class="text-2xl font-black" style="color:#4f46e5">${total}</div><div class="text-[8px]">produtos no físico</div><div class="flex justify-between mt-2 text-[9px]"><span>📍 Endereçados: <b>${comEndereco}</b></span><span>${perc}%</span></div><div class="flex justify-between mt-1 text-[9px]"><span>⚠️ Sem endereço: <b>${semEndereco}</b></span><span>${total ? 100 - perc : 0}%</span></div><div class="progress-bar mt-1"><div class="progress-fill" style="width:${perc}%; background:#4f46e5"></div></div><button onclick="window.verSemEndereco()" class="w-full mt-2 text-[8px] text-rose-400">🔍 Ver sem endereço</button></div></div>`;
     }
     
     window.verSemEndereco = () => {
-        const sem = produtosBase.filter(p => !temEndereco(p));
+        const sem = produtosBase.filter(p => parseFloat(String(p.FIS).replace(',', '.')) > 0 && !temEndereco(p));
         const tbody = document.getElementById('modalTableBody');
         tbody.innerHTML = sem.slice(0, 50).map(i => `<tr><td class="text-blue-500 font-mono text-xs">${i.COD}</td><td class="text-xs">${String(i.NOM || '').substring(0, 40)}</td><td class="text-right text-rose-500 font-bold">${i.EST}</td></tr>`).join('') || '<tr><td colspan="3" class="text-center text-emerald-500 py-4">✅ Todos têm endereço!</td></tr>';
         document.getElementById('modalEndereco').classList.add('active');
