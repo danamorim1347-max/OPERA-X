@@ -3,6 +3,7 @@ import { initializeApp } from "firebase/app";
     import { getDatabase, ref, get, set, update, remove, onValue, push, query, orderByChild, equalTo } from "firebase/database";
     import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
 import { firebaseConfig } from "../js/firebase-config.js";
+import { produtosDasLinhas, salvarBaseProdutos } from "../js/produtos.js";
     
     // Firebase configuration
         
@@ -335,13 +336,14 @@ import { firebaseConfig } from "../js/firebase-config.js";
                 }
             }
             
+            const resumoBase = await salvarBaseProdutos(db, cpIdAtual, produtosDasLinhas(rows));
             if (Object.keys(updates).length > 0) {
                 await update(estoqueRef, updates);
                 ultimaImportacao = now;
                 localStorage.setItem(`ultimaImportacao_${cpIdAtual}`, ultimaImportacao);
                 
                 let msg = `✅ Concluído!`;
-                let detalhes = `📊 +${novos} novos | ${atualizados} ajustados | ${preservados} preservados`;
+                let detalhes = `📊 +${novos} novos | ${atualizados} ajustados | ${preservados} preservados | 🗂️ Base única: ${resumoBase.total} produtos salvos`;
                 
                 if (ignoradosPorInconsistencia > 0) {
                     detalhes += ` | ⚠️ ${ignoradosPorInconsistencia} ignorados (inconsistências)`;

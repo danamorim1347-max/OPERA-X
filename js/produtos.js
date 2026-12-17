@@ -1,0 +1,90 @@
+// OPERA X — Base única de produtos por CP
+// Importar a planilha em qualquer opção atualiza esta base, e todas as
+// opções (Ferramentas, Gestão, Dashboard, Admin) leem dela.
+import { ref, get, update } from "firebase/database";
+
+function limparCodigo(codigo) {
+    return String(codigo || '').trim().replace(/[.#$\[\]\/]/g, '-');
+}
+
+export function normalizarProduto(p) {
+    return {
+        COD: String(p.COD || p.codigo || '').trim(),
+        NOM: String(p.NOM || p.desc || p.nome || 'SEM DESCRIÇÃO').trim(),
+        RUA: String(p.RUA || p.estacao || '-').trim() || '-',
+        RCK: String(p.RCK || p.rack || '-').trim() || '-',
+        LIN: String(p.LIN || p.linha || '-').trim() || '-',
+        COL: String(p.COL || p.coluna || '-').trim() || '-',
+        FIS: String(p.FIS ?? p.qtde ?? p.fisico ?? '0'),
+        EST: String(p.EST ?? p.disponivel ?? p.qtde ?? '0')
+    };
+}
+
+// Converte linhas de planilha (array de arrays, 1ª linha = cabeçalho)
+// em mapa de produtos, detectando as colunas pelo cabeçalho.
+export function produtosDasLinhas(rows) {
+    const produtos = {};
+    if (!rows || rows.length < 2) return produtos;
+    const headers = rows[0].map(h => String(h || '').toLowerCase().trim());
+    const achar = (termos, padrao) => {
+        const i = headers.findIndex(h => termos.some(t => h.includes(t)));
+        return i >= 0 ? i : padrao;
+    };
+    const cCod = achar(['cod material', 'código', 'codigo', 'cod'], 0);
+    const cDesc = achar(['desc material', 'descrição', 'descricao', 'nome', 'produto'], 1);
+    const cEstacao = achar(['estacao', 'estação', 'rua'], 4);
+    const cRack = achar(['rack', 'rck'], 5);
+    const cLinha = achar(['linha prod', 'linha'], 6);
+    const cColuna = achar(['coluna prod', 'coluna'], 7);
+    const cFisico = achar(['total físico', 'total fisico', 'físico', 'fisico'], 8);
+    const cDisponivel = achar(['disponível', 'disponivel'], 10);
+    for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row || row.length === 0) continue;
+        const codigo = String(row[cCod] || '').trim();
+        if (!codigo || codigo.toLowerCase() === 'undefined') continue;
+        const produto = normalizarProduto({
+            COD: codigo,
+            NOM: row[cDesc],
+            RUA: row[cEstacao],
+            RCK: row[cRack],
+            LIN: row[cLinha],
+            COL: row[cColuna],
+            FIS: row[cFisico],
+            EST: row[cDisponivel] !== undefined && row[cDisponivel] !== '' ? row[cDisponivel] : row[cFisico]
+        });
+        produtos[limparCodigo(codigo)] = produto;
+    }
+    return produtos;
+}
+
+// Salva/atualiza a base única sem apagar produtos que não vieram na
+// planilha. Retorna { novos, atualizados, total }.
+export async function salvarBaseProdutos(db, cpId, produtosNovos) {
+    const baseRef = ref(db, `cps/${cpId}/produtos`);
+    const snap = await get(baseRef);
+    const atual = snap.exists() ? snap.val() : {};
+    const updates = {};
+    let novos = 0, atualizados = 0;
+    const agora = Date.now();
+    for (const [chave, produto] of Object.entries(produtosNovos)) {
+        const anterior = atual[chave];
+        if (!anterior) novos++;
+        else if (JSON.stringify(normalizarProduto(anterior)) !== JSON.stringify(produto)) atualizados++;
+        updates[chave] = { ...produto, atualizadoEm: agora };
+    }
+    if (Object.keys(updates).length > 0) {
+        await update(baseRef, updates);
+        // Espelho no caminho antigo das Ferramentas, para compatibilidade
+        await update(ref(db, `${cpId}/inventory`), updates);
+    }
+    return { novos, atualizados, total: Object.keys({ ...atual, ...updates }).length };
+}
+
+// Lê a base única; se ainda não existir, usa a base antiga das Ferramentas.
+export async function carregarBaseProdutos(db, cpId) {
+    const snap = await get(ref(db, `cps/${cpId}/produtos`));
+    if (snap.exists()) return Object.values(snap.val()).map(normalizarProduto);
+    const legado = await get(ref(db, `${cpId}/inventory`));
+    return legado.exists() ? Object.values(legado.val()).map(normalizarProduto) : [];
+}
