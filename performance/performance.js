@@ -6,6 +6,7 @@ const IMGBB_API_KEY = '';
     import { getDatabase, ref, get, set, onValue, update } from "firebase/database";
     import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
 import { firebaseConfig } from "../js/firebase-config.js";
+import { carregarBaseProdutos } from "../js/produtos.js";
     
     // Firebase configuration
         
@@ -103,7 +104,8 @@ import { firebaseConfig } from "../js/firebase-config.js";
                 if (data && Array.isArray(data) && data.length > 0) {
                     unidadesConfig = data;
                 } else {
-                    unidadesConfig = [];
+                    unidadesConfig = [{ id: 'principal', nome: (cpNomeAtualLocal || 'PRINCIPAL').toUpperCase(), principal: true, sheetId: '', aba: '', cor: coresDisponiveis[0] }];
+                    set(ref(db, `config_planilhas/${cpIdAtualLocal}/unidades`), unidadesConfig);
                 }
                 atualizarSelectUnidades();
                 resolve();
@@ -115,17 +117,18 @@ import { firebaseConfig } from "../js/firebase-config.js";
         const select = document.getElementById('unidadeSelect');
         if (!select) return;
         
-        select.innerHTML = '<option value="COMPARE">📊 COMPARATIVO</option>';
+        select.innerHTML = unidadesConfig.length > 1 ? '<option value="COMPARE">📊 COMPARATIVO</option>' : '';
         
         unidadesConfig.forEach((unidade, index) => {
             const corIcon = unidade.cor || coresDisponiveis[index % coresDisponiveis.length];
             select.innerHTML += `<option value="${unidade.id}" style="color: ${corIcon}">🏪 ${unidade.nome}</option>`;
         });
         
+        if (unidadesConfig.length <= 1 && modoAtual === 'COMPARE') modoAtual = null;
         if (modoAtual === null && unidadesConfig.length > 0) {
-            modoAtual = 'COMPARE';
+            modoAtual = unidadesConfig.length > 1 ? 'COMPARE' : unidadesConfig[0].id;
         }
-        select.value = modoAtual || 'COMPARE';
+        select.value = modoAtual || '';
     }
     
     async function carregarTodosEstoques() {
@@ -447,7 +450,7 @@ import { firebaseConfig } from "../js/firebase-config.js";
             if (abaInput) unidadesConfig[i].aba = abaInput.value.trim();
         }
         
-        const configParaSalvar = unidadesConfig.filter(u => u.sheetId && u.aba);
+        const configParaSalvar = unidadesConfig.filter(u => u.principal || (u.sheetId && u.aba));
         if (db && cpIdAtualLocal) {
             await set(ref(db, `config_planilhas/${cpIdAtualLocal}/unidades`), configParaSalvar);
             notificar(`✅ ${configParaSalvar.length} unidade(s) configurada(s)!`);
@@ -573,7 +576,9 @@ import { firebaseConfig } from "../js/firebase-config.js";
         
         if (modoAtual === 'COMPARE') {
             if (unidadesConfig.length < 2) {
-                mainContent.innerHTML = `<div class="empty-state"><i class="fas fa-chart-line"></i><h3 class="text-xl font-bold mb-2">📊 Modo Comparativo</h3><p class="text-slate-400">Configure pelo menos 2 unidades.</p><button onclick="window.openConfigModal()" class="btn-primary mt-4"><i class="fas fa-plus mr-2"></i> ADICIONAR UNIDADE</button></div>`;
+                modoAtual = unidadesConfig[0]?.id || null;
+                if (modoAtual) { atualizarUI(); return; }
+                mainContent.innerHTML = `<div class="empty-state"><i class="fas fa-chart-line"></i><h3 class="text-xl font-bold mb-2">Nenhuma unidade configurada</h3><button onclick="window.openConfigModal()" class="btn-primary mt-4"><i class="fas fa-plus mr-2"></i> ADICIONAR UNIDADE</button></div>`;
                 return;
             }
             
@@ -594,8 +599,10 @@ import { firebaseConfig } from "../js/firebase-config.js";
             const unidade = unidadesConfig.find(u => u.id === modoAtual);
             if (!unidade) { modoAtual = 'COMPARE'; atualizarUI(); return; }
             const dados = dadosUnidades[modoAtual] || [];
-            
-            mainContent.innerHTML = `
+            const avisoAguardando = (!unidade.sheetId || !unidade.aba)
+                ? `<div class="empty-state" style="margin-bottom:12px;"><i class="fas fa-hourglass-half"></i><h3 class="text-xl font-bold mb-2">🏪 ${unidade.nome} — unidade principal</h3><p class="text-slate-400 mb-4">Aguardando as informações: link da planilha e nome da aba.</p><button onclick="window.openConfigModal()" class="btn-primary"><i class="fas fa-cog mr-2"></i> INFORMAR LINK DA PLANILHA</button></div>`
+                : '';
+            mainContent.innerHTML = avisoAguardando + `
                 <div id="individualMetrics" class="grid-metrics"></div>
                 <div class="grid-charts">
                     <div class="card"><div class="card-header"><i class="fas fa-chart-pie mr-1"></i> PARTICIPAÇÃO</div><div class="p-2"><canvas id="chartPizza" style="max-height: 130px;"></canvas><div id="pizzaLegend" class="chart-legend"></div></div></div>
@@ -750,63 +757,30 @@ import { firebaseConfig } from "../js/firebase-config.js";
         }).join('');
     }
     
+    let produtosBase = [];
+    function temEndereco(produto) {
+        const invalido = (v) => ["", "-", "null", "0", "sem"].includes(String(v || "").trim().toLowerCase());
+        return !invalido(produto.RUA) && !invalido(produto.RCK);
+    }
+    async function carregarProdutosBase() {
+        try { produtosBase = await carregarBaseProdutos(db, cpIdAtualLocal); }
+        catch (e) { produtosBase = []; }
+        renderizarStock();
+    }
     function renderizarStock() {
         const container = document.getElementById('stockCard');
         if (!container) return;
-        
-        if (modoAtual === 'COMPARE') {
-            let html = `<div class="card-header"><i class="fas fa-boxes mr-1"></i> ESTOQUE POR UNIDADE</div><div class="p-2" style="display:grid; gap:8px;">`;
-            for (const unidade of unidadesConfig) {
-                const estoque = estoquesUnidades[unidade.id] || [];
-                const total = estoque.length;
-                const comEndereco = estoque.filter(i => i.endereco && !["", "null", "0", "sem"].includes(String(i.endereco).trim().toLowerCase())).length;
-                const perc = total ? Math.round((comEndereco / total) * 100) : 0;
-                const cor = unidade.cor || '#3b82f6';
-                html += `<div class="stock-card"><div class="font-bold text-xs" style="color: ${cor}">🏪 ${unidade.nome}</div><div class="text-xl font-black">${total}</div><div class="text-[8px]">itens</div><div class="flex justify-between text-[9px] mt-1"><span>📍 ${comEndereco}</span><span>${perc}%</span></div><div class="progress-bar mt-1"><div class="progress-fill" style="width:${perc}%; background: ${cor}"></div></div><button onclick="window.uploadEstoque('${unidade.id}')" class="btn-upload w-full mt-2">📤 UPLOAD</button></div>`;
-            }
-            html += `</div>`;
-            container.innerHTML = html;
-        } else {
-            const unidade = unidadesConfig.find(u => u.id === modoAtual);
-            if (unidade) {
-                const estoque = estoquesUnidades[unidade.id] || [];
-                const total = estoque.length;
-                const comEndereco = estoque.filter(i => i.endereco && !["", "null", "0", "sem"].includes(String(i.endereco).trim().toLowerCase())).length;
-                const perc = total ? Math.round((comEndereco / total) * 100) : 0;
-                const cor = unidade.cor || '#3b82f6';
-                container.innerHTML = `<div class="card-header"><i class="fas fa-boxes mr-1"></i> ESTOQUE ${unidade.nome}</div><div class="p-2"><div class="stock-card"><div class="text-2xl font-black" style="color: ${cor}">${total}</div><div class="text-[8px]">itens</div><div class="flex justify-between mt-2 text-[9px]"><span>📍 Endereçados: ${comEndereco}</span><span>${perc}%</span></div><div class="progress-bar mt-1"><div class="progress-fill" style="width:${perc}%; background: ${cor}"></div></div><button onclick="window.uploadEstoque('${unidade.id}')" class="btn-upload w-full mt-2">📤 UPLOAD</button><button onclick="window.verSemEndereco('${unidade.id}')" class="w-full mt-1 text-[8px] text-rose-400">🔍 Ver sem localização</button></div></div>`;
-            }
-        }
+        const total = produtosBase.length;
+        const comEndereco = produtosBase.filter(temEndereco).length;
+        const semEndereco = total - comEndereco;
+        const perc = total ? Math.round((comEndereco / total) * 100) : 0;
+        container.innerHTML = `<div class="card-header"><i class="fas fa-boxes mr-1"></i> PRODUTOS NO ESTOQUE</div><div class="p-2"><div class="stock-card"><div class="text-2xl font-black" style="color:#4f46e5">${total}</div><div class="text-[8px]">produtos</div><div class="flex justify-between mt-2 text-[9px]"><span>📍 Endereçados: <b>${comEndereco}</b></span><span>${perc}%</span></div><div class="flex justify-between mt-1 text-[9px]"><span>⚠️ Sem endereço: <b>${semEndereco}</b></span><span>${total ? 100 - perc : 0}%</span></div><div class="progress-bar mt-1"><div class="progress-fill" style="width:${perc}%; background:#4f46e5"></div></div><button onclick="window.verSemEndereco()" class="w-full mt-2 text-[8px] text-rose-400">🔍 Ver sem endereço</button></div></div>`;
     }
     
-    window.uploadEstoque = (unidadeId) => {
-        const input = document.getElementById('fileInput');
-        input.onchange = async e => {
-            const file = e.target.files[0];
-            if (!file) return notificar("Selecione um arquivo", true);
-            const unidade = unidadesConfig.find(u => u.id === unidadeId);
-            if (!unidade) return;
-            
-            notificar(`Enviando ${unidade.nome}...`);
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const data = new Uint8Array(ev.target.result);
-                const workbook = XLSX.read(data, { type: 'array' });
-                const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
-                const processed = rows.slice(1).map(row => ({ codigo: String(row[0] || "").trim().toUpperCase(), descricao: String(row[1] || "SEM DESCRIÇÃO").trim().toUpperCase(), endereco: String(row[4] || "").trim().toLowerCase(), disponivel: parseFloat(row[10]) || 0 })).filter(x => x.codigo);
-                if (db) { set(ref(db, `estoque_${unidadeId}/${cpIdAtualLocal}`), processed).then(() => { notificar(`✅ ${unidade.nome}: ${processed.length} itens`); estoquesUnidades[unidadeId] = processed; renderizarStock(); }); }
-                else notificar(`⚠️ ${unidade.nome}: ${processed.length} itens (offline)`, true);
-            };
-            reader.readAsArrayBuffer(file);
-        };
-        input.click();
-    };
-    
-    window.verSemEndereco = (unidadeId) => {
-        const estoque = estoquesUnidades[unidadeId] || [];
-        const sem = estoque.filter(i => ["", "null", "0", "sem"].includes(String(i.endereco).trim().toLowerCase()));
+    window.verSemEndereco = () => {
+        const sem = produtosBase.filter(p => !temEndereco(p));
         const tbody = document.getElementById('modalTableBody');
-        tbody.innerHTML = sem.slice(0, 50).map(i => `<tr><td class="text-blue-500 font-mono text-xs">${i.codigo}</td><td class="text-xs">${i.descricao?.substring(0, 40) || '-'}</td><td class="text-right text-rose-500 font-bold">${i.disponivel}</td></tr>`).join('') || '<tr><td colspan="3" class="text-center text-emerald-500 py-4">✅ Todos têm endereço!</td></tr>';
+        tbody.innerHTML = sem.slice(0, 50).map(i => `<tr><td class="text-blue-500 font-mono text-xs">${i.COD}</td><td class="text-xs">${String(i.NOM || '').substring(0, 40)}</td><td class="text-right text-rose-500 font-bold">${i.EST}</td></tr>`).join('') || '<tr><td colspan="3" class="text-center text-emerald-500 py-4">✅ Todos têm endereço!</td></tr>';
         document.getElementById('modalEndereco').classList.add('active');
     };
     
@@ -877,7 +851,7 @@ import { firebaseConfig } from "../js/firebase-config.js";
         atualizarRoleDisplayLocal();
         
         await carregarConfiguracoes();
-        await carregarTodosEstoques();
+        await carregarProdutosBase();
         await carregarFotosLocal();
         await carregarTudo();
         
