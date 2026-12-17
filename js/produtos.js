@@ -27,8 +27,11 @@ export function produtosDasLinhas(rows) {
     if (!rows || rows.length < 2) return produtos;
     const headers = rows[0].map(h => String(h || '').toLowerCase().trim());
     const achar = (termos, padrao) => {
-        const i = headers.findIndex(h => termos.some(t => h.includes(t)));
-        return i >= 0 ? i : padrao;
+        for (const termo of termos) {
+            const i = headers.findIndex(h => h.includes(termo));
+            if (i >= 0) return i;
+        }
+        return padrao;
     };
     const cCod = achar(['cod material', 'código', 'codigo', 'cod'], 0);
     const cDesc = achar(['desc material', 'descrição', 'descricao', 'nome', 'produto'], 1);
