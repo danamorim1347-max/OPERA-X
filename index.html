@@ -18,6 +18,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="css/index.css">
     <link rel="stylesheet" href="css/tema.css">
     <meta name="theme-color" content="#4f46e5">
@@ -119,6 +120,12 @@
             <span class="badge-novo">NOVO</span>
         </div>
 
+        <div class="module-card" id="atualizarPlanilhaCard" onclick="window.abrirAtualizarPlanilha()">
+            <div class="module-icon"><i class="fas fa-file-arrow-up"></i></div>
+            <h3>🔄 Atualizar Planilha</h3>
+            <p>Sobe a planilha de produtos aqui e todas as opções atualizam juntas</p>
+        </div>
+
         <div class="module-card" id="adminCard" style="display: none;" data-modulo="admin">
             <div class="module-icon"><i class="fas fa-crown"></i></div>
             <h3>👑 Administração</h3>
@@ -132,6 +139,21 @@
     </div>
 </div>
 
+<div class="modal-overlay" id="atualizarPlanilhaModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#fff; border-radius:16px; max-width:480px; width:100%; padding:24px; color:#0f172a;">
+        <h2 style="margin-bottom:6px;">🔄 Atualizar Planilha de Produtos</h2>
+        <p style="font-size:.85rem; color:#64748b; margin-bottom:16px;">Suba a planilha uma vez aqui: Ferramentas, Gestão, Dashboard e Operação passam a usar os produtos atualizados. Validades e fotos não são apagadas.</p>
+        <label style="font-size:.8rem; font-weight:700;">Arquivo Excel/CSV</label>
+        <input type="file" id="planilhaCentralFile" accept=".xlsx,.xls,.csv" style="width:100%; margin:6px 0 14px;">
+        <label style="font-size:.8rem; font-weight:700;">Ou link da planilha online (Google Sheets)</label>
+        <input type="text" id="planilhaCentralLink" placeholder="Cole o link da planilha" style="width:100%; margin:6px 0 14px; padding:10px; border:1px solid #cbd5e1; border-radius:10px;">
+        <div id="planilhaCentralStatus" style="font-size:.85rem; margin-bottom:12px;"></div>
+        <div style="display:flex; gap:10px;">
+            <button onclick="window.enviarPlanilhaCentral()" style="flex:1; padding:12px; border:none; border-radius:10px; background:linear-gradient(135deg,#4f46e5,#7c3aed); color:#fff; font-weight:800; cursor:pointer;">Atualizar todas as opções</button>
+            <button onclick="window.fecharAtualizarPlanilha()" style="padding:12px 16px; border:1px solid #cbd5e1; border-radius:10px; background:#fff; font-weight:700; cursor:pointer;">Fechar</button>
+        </div>
+    </div>
+</div>
 <script type="module" src="js/index.js"></script>
 </body>
 </html>

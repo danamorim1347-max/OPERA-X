@@ -49,7 +49,10 @@
     </div>
 
     <div class="upload-card">
-        <div class="upload-title"><i class="fas fa-file-excel" style="color: var(--success);"></i> Importar Planilha de Estoque</div>
+        <div class="upload-title"><i class="fas fa-database" style="color: var(--success);"></i> Produtos Salvos</div>
+        <div id="baseSalvaStatus" class="upload-detalhes">Verificando base de produtos...</div>
+        <button onclick="window.sincronizarDaBase()" style="width:100%; padding:12px; margin:10px 0; border:none; border-radius:10px; background:linear-gradient(135deg,#4f46e5,#7c3aed); color:#fff; font-weight:800; cursor:pointer;">🔄 Sincronizar validades da base salva</button>
+        <div style="font-size:.75rem; color:var(--text-secondary); margin-bottom:8px;">Ou importe uma planilha nova (atualiza a base e todas as opções):</div>
         <label class="upload-area"><i class="fas fa-upload"></i><span>SELECIONAR PLANILHA</span><small>Formatos: .xlsx, .xls, .csv</small><input type="file" id="estoqueInput" accept=".xlsx,.xls,.csv" style="display:none"></label>
         <div id="uploadStatus" class="upload-status"></div>
         <div id="uploadDetalhes" class="upload-detalhes"></div>

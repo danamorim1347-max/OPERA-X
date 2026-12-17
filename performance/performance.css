@@ -172,3 +172,21 @@
         }
         .btn-test-sheet:hover { background: rgba(16,185,129,0.4); }
     
+        /* Tema claro, igual ao resto do sistema */
+        :root { --bg-primary: #f1f5f9; --bg-secondary: #ffffff; --text-primary: #0f172a; --text-secondary: #64748b; --border: #e2e8f0; --card-shadow: 0 4px 14px rgba(15,23,42,0.08); }
+        .module-header, .card { background: #ffffff; border-color: #e2e8f0; box-shadow: var(--card-shadow); }
+        .card-header { border-bottom-color: #e2e8f0; color: #64748b; }
+        .metric-card, .compare-card, .stock-card, .empty-state { background: #f8fafc; border: 1px solid #e2e8f0; }
+        .metric-label, .compare-stat-label, .legend-item, .config-label { color: #64748b; }
+        .ranking-table th { background: #f1f5f9; color: #64748b; }
+        .ranking-table td { border-bottom-color: #eef2f7; }
+        .compare-title { border-bottom-color: #e2e8f0; }
+        .avatar-xl, .avatar-lg, .avatar-md, .avatar-small { background: #e2e8f0; }
+        .progress-bar { background: #e2e8f0; }
+        .toast { background: #ffffff; color: #0f172a; box-shadow: 0 8px 24px rgba(15,23,42,0.15); }
+        .loading-overlay-module { background: rgba(241,245,249,0.97); }
+        .select-unidade { background: #ffffff; color: #0f172a; }
+        .filter-btn { background: #eef2f7; color: #64748b; }
+        .filter-btn.active { background: #4f46e5; color: #ffffff; }
+        .config-field { background: #ffffff; border-color: #cbd5e1; color: #0f172a; }
+        .modal { background: rgba(15,23,42,0.5); }

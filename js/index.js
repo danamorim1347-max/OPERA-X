@@ -3,6 +3,7 @@ import { initializeApp } from "firebase/app";
     import { getDatabase, ref, onValue, update, get, child, set, push, remove } from "firebase/database";
     import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "firebase/auth";
 import { firebaseConfig } from "./firebase-config.js";
+import { produtosDasLinhas, salvarBaseProdutos } from "./produtos.js";
 
     // Firebase configuration
     
@@ -40,6 +41,49 @@ import { firebaseConfig } from "./firebase-config.js";
     if (localStorage.getItem('darkMode') === 'true') {
         document.body.classList.add('dark-mode');
     }
+
+
+    // Local central: subir a planilha uma vez atualiza todas as opções
+    window.abrirAtualizarPlanilha = () => {
+        if (!cpIdAtual) { mostrarToast('Selecione um CP primeiro', 'error'); return; }
+        document.getElementById('atualizarPlanilhaModal').style.display = 'flex';
+    };
+    window.fecharAtualizarPlanilha = () => {
+        document.getElementById('atualizarPlanilhaModal').style.display = 'none';
+    };
+    window.enviarPlanilhaCentral = async () => {
+        const status = document.getElementById('planilhaCentralStatus');
+        const file = document.getElementById('planilhaCentralFile').files[0];
+        const link = document.getElementById('planilhaCentralLink').value.trim();
+        if (!file && !link) { status.textContent = '⚠️ Escolha o arquivo ou cole o link.'; return; }
+        status.textContent = '⏳ Lendo a planilha...';
+        try {
+            let data;
+            if (file) {
+                data = new Uint8Array(await file.arrayBuffer());
+            } else {
+                let url = link;
+                const publicado = link.match(/\/spreadsheets\/d\/e\/(2PACX-[a-zA-Z0-9-_]+)/);
+                const normal = link.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+                if (publicado) url = `https://docs.google.com/spreadsheets/d/e/${publicado[1]}/pub?output=csv`;
+                else if (normal) url = `https://docs.google.com/spreadsheets/d/${normal[1]}/export?format=xlsx`;
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Não consegui baixar. A planilha está compartilhada/publicada?');
+                data = new Uint8Array(await response.arrayBuffer());
+            }
+            const workbook = XLSX.read(data, { type: 'array' });
+            const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
+            const produtos = produtosDasLinhas(rows);
+            if (Object.keys(produtos).length === 0) throw new Error('Nenhum produto válido encontrado');
+            status.textContent = '⏳ Salvando e atualizando as opções...';
+            const resumo = await salvarBaseProdutos(database, cpIdAtual, produtos);
+            status.textContent = `✅ Pronto! ${resumo.novos} novos, ${resumo.atualizados} atualizados — ${resumo.total} produtos salvos para todas as opções.`;
+            mostrarToast('Planilha atualizada em todas as opções!', 'success');
+        } catch (error) {
+            status.textContent = '❌ ' + error.message;
+            mostrarToast('Erro: ' + error.message, 'error');
+        }
+    };
 
     let usuarioAtual = null;
     let cpIdAtual = null;

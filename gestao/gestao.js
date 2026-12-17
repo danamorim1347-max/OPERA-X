@@ -3,6 +3,7 @@ import { initializeApp } from "firebase/app";
     import { getDatabase, ref, get, set, update, remove, onValue, push, query, orderByChild, equalTo } from "firebase/database";
     import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
 import { firebaseConfig } from "../js/firebase-config.js";
+import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../js/produtos.js";
     
     // Firebase configuration
         
@@ -83,25 +84,44 @@ import { firebaseConfig } from "../js/firebase-config.js";
     
     // File upload
     document.getElementById('estoqueInput')?.addEventListener('change', async (ev) => {
-        const file = ev.target.files[0]; 
+        const file = ev.target.files[0];
         if (!file) return;
-        
-        if (!estoqueRef) {
-            mostrarToast('CP não identificado', 'error');
-            return;
-        }
-        
-        const sd = document.getElementById('uploadStatus'), dd = document.getElementById('uploadDetalhes');
-        sd.innerHTML = '<span class="loading-spinner"></span> Processando...'; 
-        sd.className = 'upload-status info'; 
-        dd.innerHTML = '';
-        
         try {
             const data = await file.arrayBuffer();
             const wb = XLSX.read(data);
             const ws = wb.Sheets[wb.SheetNames[0]];
             const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
-            
+            await processarPlanilhaEstoque(rows);
+        } catch (er) { mostrarToast('Erro: ' + er.message, 'error'); }
+        ev.target.value = '';
+    });
+
+    window.sincronizarDaBase = async () => {
+        const produtos = await carregarBaseProdutos(db, cpIdAtual);
+        if (!produtos.length) { mostrarToast('Nenhum produto salvo ainda. Suba a planilha na tela inicial.', 'error'); return; }
+        const rows = [['Cod Material','Desc Material','','','Estacao','Rack','Linha Prod Alocado','Coluna Prod Alocado','Total Físico','','Disponível'],
+            ...produtos.map(p => [p.COD, p.NOM, '', '', p.RUA, p.RCK, p.LIN, p.COL, p.FIS, '', p.EST])];
+        await processarPlanilhaEstoque(rows);
+    };
+
+    async function mostrarStatusBase() {
+        const el = document.getElementById('baseSalvaStatus');
+        if (!el || !cpIdAtual) return;
+        try {
+            const produtos = await carregarBaseProdutos(db, cpIdAtual);
+            el.innerHTML = produtos.length
+                ? `✅ <b>${produtos.length} produtos salvos</b> na base única — não precisa subir planilha aqui.`
+                : '⚠️ Nenhum produto salvo ainda. Suba a planilha na tela inicial (Atualizar Planilha).';
+        } catch (e) { el.textContent = ''; }
+    }
+
+    async function processarPlanilhaEstoque(rows) {
+        if (!estoqueRef) { mostrarToast('CP não identificado', 'error'); return; }
+        const sd = document.getElementById('uploadStatus'), dd = document.getElementById('uploadDetalhes');
+        sd.innerHTML = '<span class="loading-spinner"></span> Processando...';
+        sd.className = 'upload-status info';
+        dd.innerHTML = '';
+        try {
             if (!rows || rows.length < 2) throw new Error('Planilha vazia');
             
             const headers = rows[0].map(h => String(h || '').toLowerCase().trim());
@@ -335,13 +355,14 @@ import { firebaseConfig } from "../js/firebase-config.js";
                 }
             }
             
+            const resumoBase = await salvarBaseProdutos(db, cpIdAtual, produtosDasLinhas(rows));
             if (Object.keys(updates).length > 0) {
                 await update(estoqueRef, updates);
                 ultimaImportacao = now;
                 localStorage.setItem(`ultimaImportacao_${cpIdAtual}`, ultimaImportacao);
                 
                 let msg = `✅ Concluído!`;
-                let detalhes = `📊 +${novos} novos | ${atualizados} ajustados | ${preservados} preservados`;
+                let detalhes = `📊 +${novos} novos | ${atualizados} ajustados | ${preservados} preservados | 🗂️ Base única: ${resumoBase.total} produtos salvos`;
                 
                 if (ignoradosPorInconsistencia > 0) {
                     detalhes += ` | ⚠️ ${ignoradosPorInconsistencia} ignorados (inconsistências)`;
@@ -376,8 +397,8 @@ import { firebaseConfig } from "../js/firebase-config.js";
             sd.className = 'upload-status error'; 
             mostrarToast('Erro: ' + er.message, 'error'); 
         }
-        ev.target.value = '';
-    });
+        mostrarStatusBase();
+    }
     
     window.buscarManual = () => { 
         const t = document.getElementById('manualCode').value.trim(); 
@@ -713,4 +734,6 @@ import { firebaseConfig } from "../js/firebase-config.js";
         
         document.getElementById('appContainer').style.display = 'block';
         carregarDados();
+        mostrarStatusBase();
+        mostrarStatusBase();
     });

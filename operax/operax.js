@@ -6,6 +6,7 @@ const IMGBB_API_KEY = '';
     import { getDatabase, ref, get, set, update, remove, onValue, push, query, orderByChild, equalTo } from "firebase/database";
     import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
 import { firebaseConfig } from "../js/firebase-config.js";
+import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../js/produtos.js";
     
     // Firebase configuration
         
@@ -195,8 +196,7 @@ import { firebaseConfig } from "../js/firebase-config.js";
     async function carregarInventario() {
         showLoading(true);
         try {
-            const snap = await get(ref(db, `${cpIdAtual}/inventory`));
-            inventory = snap.exists() ? Object.values(snap.val()) : [];
+            inventory = await carregarBaseProdutos(db, cpIdAtual);
             console.log(`📦 Inventário carregado: ${inventory.length} produtos`);
         } catch (error) {
             console.error('Erro ao carregar inventário:', error);
@@ -299,44 +299,16 @@ import { firebaseConfig } from "../js/firebase-config.js";
                 const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
                 if (!rows || rows.length < 2) throw new Error('Arquivo vazio ou formato inválido');
                 
-                const produtos = {};
-                let count = 0;
-                
-                for (let i = 1; i < rows.length; i++) {
-                    const row = rows[i];
-                    if (!row || row.length < 1) continue;
-                    const codigo = row[0] ? String(row[0]).trim() : '';
-                    if (!codigo) continue;
-                    
-                    const descricao = row[1] ? String(row[1]).trim() : 'SEM DESCRIÇÃO';
-                    const estacao = row[4] ? String(row[4]).trim() : '-';
-                    const rack = row[5] ? String(row[5]).trim() : '-';
-                    const linha = row[6] ? String(row[6]).trim() : '-';
-                    const coluna = row[7] ? String(row[7]).trim() : '-';
-                    const fisico = row[8] !== undefined && row[8] !== '' ? String(row[8]) : '0';
-                    const disponivel = row[10] !== undefined && row[10] !== '' ? String(row[10]) : '0';
-                    
-                    produtos[codigo] = {
-                        COD: codigo,
-                        NOM: descricao,
-                        RUA: utils.formatCoord(estacao),
-                        RCK: utils.formatCoord(rack),
-                        LIN: linha,
-                        COL: coluna,
-                        FIS: fisico,
-                        EST: disponivel
-                    };
-                    count++;
-                }
-                
+                const produtos = produtosDasLinhas(rows);
+                const count = Object.keys(produtos).length;
                 if (count === 0) throw new Error('Nenhum produto válido encontrado');
                 
-                statusSpan.innerText = `Salvando ${count} produtos...`;
+                statusSpan.innerText = `Salvando ${count} produtos na base única...`;
                 progressFill.style.width = '90%';
-                await set(ref(db, `${cpIdAtual}/inventory`), produtos);
+                const resumo = await salvarBaseProdutos(db, cpIdAtual, produtos);
                 progressFill.style.width = '100%';
                 statusSpan.innerText = 'Concluído!';
-                mostrarToast(`${count} produtos importados com sucesso!`, 'success');
+                mostrarToast(`Base atualizada: ${resumo.novos} novos, ${resumo.atualizados} atualizados (${resumo.total} produtos salvos)`, 'success');
                 setTimeout(() => { window.closeUploadModal(); carregarInventario(); }, 1500);
             } catch (error) {
                 mostrarToast('Erro ao processar arquivo: ' + error.message, 'error');
@@ -348,6 +320,42 @@ import { firebaseConfig } from "../js/firebase-config.js";
         reader.readAsArrayBuffer(file);
     };
     
+    window.importarBaseDoLink = async () => {
+        const link = document.getElementById('uploadLink')?.value.trim();
+        if (!link) { mostrarToast('Cole o link da planilha online', 'error'); return; }
+        const progressDiv = document.getElementById('uploadProgress');
+        const statusSpan = document.getElementById('uploadStatus');
+        const progressFill = document.getElementById('progressFill');
+        progressDiv.classList.add('show');
+        statusSpan.innerText = 'Baixando planilha do link...';
+        progressFill.style.width = '30%';
+        try {
+            let url = link;
+            const publicado = link.match(/\/spreadsheets\/d\/e\/(2PACX-[a-zA-Z0-9-_]+)/);
+            const normal = link.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+            if (publicado) url = `https://docs.google.com/spreadsheets/d/e/${publicado[1]}/pub?output=csv`;
+            else if (normal) url = `https://docs.google.com/spreadsheets/d/${normal[1]}/export?format=xlsx`;
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Não consegui baixar. A planilha está compartilhada/publicada?');
+            const data = new Uint8Array(await response.arrayBuffer());
+            const workbook = XLSX.read(data, { type: 'array' });
+            const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
+            const produtos = produtosDasLinhas(rows);
+            const count = Object.keys(produtos).length;
+            if (count === 0) throw new Error('Nenhum produto válido encontrado no link');
+            statusSpan.innerText = `Salvando ${count} produtos na base única...`;
+            progressFill.style.width = '90%';
+            const resumo = await salvarBaseProdutos(db, cpIdAtual, produtos);
+            progressFill.style.width = '100%';
+            statusSpan.innerText = 'Concluído!';
+            mostrarToast(`Base atualizada: ${resumo.novos} novos, ${resumo.atualizados} atualizados (${resumo.total} produtos salvos)`, 'success');
+            setTimeout(() => { window.closeUploadModal(); carregarInventario(); }, 1500);
+        } catch (error) {
+            mostrarToast('Erro ao importar do link: ' + error.message, 'error');
+            progressDiv.classList.remove('show');
+        }
+    };
+
     window.openFotoModal = (nome) => {
         colaboradorSelecionado = nome;
         const fotoUrl = fotos[nome.replace(/\s/g, '_')];
