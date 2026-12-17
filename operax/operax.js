@@ -414,7 +414,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
         return `
             <div class="card">
                 <div class="card-title"><i class="fas fa-search"></i> Localizar Produto</div>
-                <input type="text" id="searchCode" placeholder="Digite ou escaneie o código" style="font-size: 1.2rem; text-align: center; font-family: monospace;">
+                <input type="text" id="searchCode" inputmode="none" placeholder="Digite ou escaneie o código" style="font-size: 1.2rem; text-align: center; font-family: monospace;">
                 <div id="searchResult" style="margin-top: 24px;"></div>
                 <div class="virtual-keyboard" id="keyboard"></div>
             </div>
@@ -1063,8 +1063,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
         if (modulo === 'localizar') {
             container.innerHTML = renderLocalizar();
             initKeyboard();
-            const searchInput = document.getElementById('searchCode');
-            if (searchInput) searchInput.focus();
+            // Sem foco automático: o Localizar já tem teclado próprio na tela
         } else if (modulo === 'etiquetas') {
             container.innerHTML = renderEtiquetas();
             renderLabelForm();
