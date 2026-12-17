@@ -45,12 +45,10 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
     let usuarioAtual = null;
     
     function formatarEndereco(estacao, rack, linha, coluna) {
-        const parts = [];
-        if (estacao && estacao !== '' && estacao !== '-') parts.push(estacao);
-        if (rack && rack !== '' && rack !== '-') parts.push(rack);
-        if (linha && linha !== '' && linha !== '-') parts.push(linha);
-        if (coluna && coluna !== '' && coluna !== '-') parts.push(coluna);
-        return parts.length > 0 ? parts.join(' - ') : 'S/E';
+        const limpar = (v) => String(v || '').replace(/^(rua|rack|rck|estacao|estação|linha|coluna|lin|col)\s*/gi, '').trim();
+        const parts = [estacao, rack, linha, coluna].map(limpar).filter(v => v && v !== '-' && v.toLowerCase() !== 'null');
+        if (!parts.length) return 'S/E';
+        return parts.map(v => /^\d+$/.test(v) ? v.padStart(2, '0') : v).join('.');
     }
     
     function gerarIdValido(b, t, r) { 
