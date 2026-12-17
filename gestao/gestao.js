@@ -45,11 +45,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
     let usuarioAtual = null;
     
     function formatarEndereco(estacao, rack, linha, coluna) {
-        const parts = [];
-        if (estacao && estacao !== '' && estacao !== '-') parts.push(estacao);
-        if (rack && rack !== '' && rack !== '-') parts.push(rack);
-        if (linha && linha !== '' && linha !== '-') parts.push(linha);
-        if (coluna && coluna !== '' && coluna !== '-') parts.push(coluna);
+        const parts = [estacao, rack, linha, coluna].map(v => String(v || '').trim()).filter(v => v && v !== '-' && v.toLowerCase() !== 'null');
         return parts.length > 0 ? parts.join(' - ') : 'S/E';
     }
     
