@@ -85,6 +85,21 @@ import { produtosDasLinhas, salvarBaseProdutos } from "./produtos.js";
         }
     };
 
+    // Sincronização via extensão do Chrome: recebe a exportação do SGI
+    window.addEventListener('message', async (ev) => {
+        if (!ev.data || ev.data.fonte !== 'opera-x-extensao' || !Array.isArray(ev.data.linhas)) return;
+        if (!cpIdAtual) { mostrarToast('Selecione um CP para sincronizar com o SGI', 'error'); return; }
+        try {
+            mostrarToast('Sincronizando com o SGI...', 'success');
+            const produtos = produtosDasLinhas(ev.data.linhas);
+            if (Object.keys(produtos).length === 0) throw new Error('Nenhum produto válido na exportação do SGI');
+            const resumo = await salvarBaseProdutos(database, cpIdAtual, produtos);
+            mostrarToast(`SGI sincronizado! ${resumo.novos} novos, ${resumo.atualizados} atualizados — ${resumo.total} produtos.`, 'success');
+        } catch (error) {
+            mostrarToast('Erro na sincronização com o SGI: ' + error.message, 'error');
+        }
+    });
+
     let usuarioAtual = null;
     let cpIdAtual = null;
     let cpNomeAtual = null;
