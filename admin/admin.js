@@ -55,6 +55,7 @@ import { firebaseConfig } from "../js/firebase-config.js";
     
     let usuarioAdmin = null;
     let cpsData = {};
+    let usuariosData = {};
     let cpIdAtual = null;
     let cpParaExcluir = null;
     
@@ -201,7 +202,8 @@ import { firebaseConfig } from "../js/firebase-config.js";
             const statusClass = status === 'active' ? 'active' : 'paused';
             
             let userCount = 0;
-            if (cp.usuarios) userCount = Object.keys(cp.usuarios).length;
+            Object.values(usuariosData).forEach(u => { if (u && u.cps && u.cps[cpId]) userCount++; });
+            if (cp.usuarios) userCount = Math.max(userCount, Object.keys(cp.usuarios).length);
             
             html += `
                 <div class="cp-card">
@@ -235,10 +237,13 @@ import { firebaseConfig } from "../js/firebase-config.js";
     }
     
     function carregarCPs() {
-        const cpsRef = ref(db, 'cps');
-        onValue(cpsRef, (snapshot) => {
+        onValue(ref(db, 'cps'), (snapshot) => {
             cpsData = snapshot.val() || {};
             document.getElementById('totalCPs').innerText = Object.keys(cpsData).length;
+            renderizarLista();
+        });
+        onValue(ref(db, 'usuarios'), (snapshot) => {
+            usuariosData = snapshot.val() || {};
             renderizarLista();
         });
     }
