@@ -1,5 +1,5 @@
 // OPERA X — Admin — Gestão de CPs e Usuários
-import { initializeApp } from "firebase/app";
+import { initializeApp, deleteApp } from "firebase/app";
     import { getDatabase, ref, get, set, update, remove, onValue } from "firebase/database";
     import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword } from "firebase/auth";
 import { firebaseConfig } from "../js/firebase-config.js";
@@ -9,6 +9,23 @@ import { firebaseConfig } from "../js/firebase-config.js";
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const auth = getAuth(app);
+
+    // Cria a conta numa instância separada: usar a instância principal
+    // trocaria a sessão do Super Admin pela do usuário recém-criado e as
+    // gravações seguintes (vincular ao CP, criar o CP) seriam negadas
+    // pelas regras, que só permitem admin/super_admin nesses nós.
+    async function criarUsuarioSemTrocarSessao(email, senha) {
+        const appTemporario = initializeApp(firebaseConfig, 'criar-usuario-' + Date.now());
+        try {
+            const authTemporario = getAuth(appTemporario);
+            const userCred = await createUserWithEmailAndPassword(authTemporario, email, senha);
+            const uid = userCred.user.uid;
+            await signOut(authTemporario);
+            return uid;
+        } finally {
+            await deleteApp(appTemporario).catch(() => {});
+        }
+    }
     
     // Helper functions
     function mostrarToastAdmin(msg, tipo = "info") {
@@ -62,10 +79,11 @@ import { firebaseConfig } from "../js/firebase-config.js";
     // Função para contar dados do CP antes de excluir
     async function contarDadosCP(cpId) {
         try {
-            const [estoqueSnap, inconsistenciasSnap, inventorySnap, usuariosSnap] = await Promise.all([
+            const [estoqueSnap, inconsistenciasSnap, inventorySnap, produtosSnap, usuariosSnap] = await Promise.all([
                 get(ref(db, `cps/${cpId}/estoque`)),
                 get(ref(db, `cps/${cpId}/inconsistencias`)),
                 get(ref(db, `cps/${cpId}/inventory`)),
+                get(ref(db, `cps/${cpId}/produtos`)),
                 get(ref(db, 'usuarios'))
             ]);
             
@@ -80,11 +98,12 @@ import { firebaseConfig } from "../js/firebase-config.js";
             const estoqueCount = estoqueSnap.exists() ? Object.keys(estoqueSnap.val()).length : 0;
             const inconsistenciasCount = inconsistenciasSnap.exists() ? Object.keys(inconsistenciasSnap.val()).length : 0;
             const inventoryCount = inventorySnap.exists() ? Object.keys(inventorySnap.val()).length : 0;
-            
-            return { estoqueCount, inconsistenciasCount, inventoryCount, usuariosVinculados };
+            const produtosCount = produtosSnap.exists() ? Object.keys(produtosSnap.val()).length : 0;
+
+            return { estoqueCount, inconsistenciasCount, inventoryCount, produtosCount, usuariosVinculados };
         } catch (error) {
             console.error('Erro ao contar dados:', error);
-            return { estoqueCount: 0, inconsistenciasCount: 0, inventoryCount: 0, usuariosVinculados: 0 };
+            return { estoqueCount: 0, inconsistenciasCount: 0, inventoryCount: 0, produtosCount: 0, usuariosVinculados: 0 };
         }
     }
     
@@ -136,7 +155,11 @@ import { firebaseConfig } from "../js/firebase-config.js";
             // 3. Remover dados opcionais
             const optionalPaths = [
                 `fotos_separadores/${cpId}`,
-                `config_planilhas/${cpId}`
+                `config_planilhas/${cpId}`,
+                `${cpId}/print_queue`,
+                `${cpId}/picking_queue`,
+                `${cpId}/inventory`,
+                `${cpId}/spreadsheet_config`
             ];
             
             for (const path of optionalPaths) {
@@ -259,13 +282,14 @@ import { firebaseConfig } from "../js/firebase-config.js";
         
         modalMensagem.innerHTML = `Tem certeza que deseja excluir o CP <strong>${escapeHtml(nome)}</strong>?`;
         
-        if (stats.estoqueCount > 0 || stats.inconsistenciasCount > 0 || stats.inventoryCount > 0 || stats.usuariosVinculados > 0) {
+        if (stats.estoqueCount > 0 || stats.inconsistenciasCount > 0 || stats.inventoryCount > 0 || stats.produtosCount > 0 || stats.usuariosVinculados > 0) {
             deleteStatsDiv.style.display = 'block';
             deleteStatsDiv.innerHTML = `
                 <strong><i class="fas fa-database"></i> Dados que serão excluídos:</strong><br>
                 📦 Produtos em estoque: ${stats.estoqueCount}<br>
                 ⚠️ Inconsistências: ${stats.inconsistenciasCount}<br>
                 📋 Itens no inventário: ${stats.inventoryCount}<br>
+                🗂️ Produtos na base única: ${stats.produtosCount}<br>
                 👥 Usuários vinculados: ${stats.usuariosVinculados}<br>
                 <hr>
                 <span style="color: var(--danger);">🗑️ Todos estes dados serão permanentemente removidos!</span>
@@ -381,8 +405,7 @@ import { firebaseConfig } from "../js/firebase-config.js";
             let uid = null;
             
             try {
-                const userCred = await createUserWithEmailAndPassword(auth, email, senha);
-                uid = userCred.user.uid;
+                uid = await criarUsuarioSemTrocarSessao(email, senha);
             } catch (er) {
                 if (er.code === 'auth/email-already-in-use') {
                     const userSnap = await get(ref(db, 'usuarios'));
@@ -525,8 +548,7 @@ import { firebaseConfig } from "../js/firebase-config.js";
                 // Criar usuário admin do CP
                 let adminUid;
                 try {
-                    const userCred = await createUserWithEmailAndPassword(auth, email, senha);
-                    adminUid = userCred.user.uid;
+                    adminUid = await criarUsuarioSemTrocarSessao(email, senha);
                     mostrarToastAdmin(`✅ Usuário admin ${email} criado!`, "success");
                 } catch (createError) {
                     if (createError.code === 'auth/email-already-in-use') {
