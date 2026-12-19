@@ -308,7 +308,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
                 const resumo = await salvarBaseProdutos(db, cpIdAtual, produtos);
                 progressFill.style.width = '100%';
                 statusSpan.innerText = 'Concluído!';
-                mostrarToast(`Base atualizada: ${resumo.novos} novos, ${resumo.atualizados} atualizados (${resumo.total} produtos salvos)`, 'success');
+                mostrarToast(`Base atualizada: ${resumo.novos} novos, ${resumo.atualizados} atualizados (${resumo.totalFisico} produtos com físico salvos)`, 'success');
                 setTimeout(() => { window.closeUploadModal(); carregarInventario(); }, 1500);
             } catch (error) {
                 mostrarToast('Erro ao processar arquivo: ' + error.message, 'error');
@@ -348,7 +348,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
             const resumo = await salvarBaseProdutos(db, cpIdAtual, produtos);
             progressFill.style.width = '100%';
             statusSpan.innerText = 'Concluído!';
-            mostrarToast(`Base atualizada: ${resumo.novos} novos, ${resumo.atualizados} atualizados (${resumo.total} produtos salvos)`, 'success');
+            mostrarToast(`Base atualizada: ${resumo.novos} novos, ${resumo.atualizados} atualizados (${resumo.totalFisico} produtos com físico salvos)`, 'success');
             setTimeout(() => { window.closeUploadModal(); carregarInventario(); }, 1500);
         } catch (error) {
             mostrarToast('Erro ao importar do link: ' + error.message, 'error');

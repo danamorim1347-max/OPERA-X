@@ -61,6 +61,15 @@ export function produtosDasLinhas(rows) {
     return produtos;
 }
 
+// Conta só produtos com físico maior que zero, igual à Operação.
+// A base guarda também os de físico zero (o Localizar usa o catálogo
+// inteiro), mas os avisos de contagem mostram só os com físico,
+// para os números baterem entre as telas.
+export function contarComFisico(produtos) {
+    const lista = Array.isArray(produtos) ? produtos : Object.values(produtos || {});
+    return lista.filter(p => parseFloat(String(p.FIS ?? '0').replace(',', '.')) > 0).length;
+}
+
 // Salva/atualiza a base única sem apagar produtos que não vieram na
 // planilha. Retorna { novos, atualizados, total }.
 export async function salvarBaseProdutos(db, cpId, produtosNovos) {
@@ -81,7 +90,8 @@ export async function salvarBaseProdutos(db, cpId, produtosNovos) {
         // Espelho no caminho antigo das Ferramentas, para compatibilidade
         await update(ref(db, `${cpId}/inventory`), updates);
     }
-    return { novos, atualizados, total: Object.keys({ ...atual, ...updates }).length };
+    const baseFinal = { ...atual, ...updates };
+    return { novos, atualizados, total: Object.keys(baseFinal).length, totalFisico: contarComFisico(baseFinal) };
 }
 
 // Lê a base única; se ainda não existir, usa a base antiga das Ferramentas.
