@@ -1224,6 +1224,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
                     <button class="btn-secondary" onclick="window.selecionarPedidosFiltrados()"><i class="fas fa-check-double"></i> Selecionar filtrados</button>
                     <button class="btn-secondary" onclick="window.limparSelecaoPedidos()">Limpar seleção</button>
                     <button class="btn-secondary" onclick="window.copiarPedidosSelecionados()"><i class="fas fa-copy"></i> Copiar selecionados</button>
+                    <button class="btn-secondary" onclick="window.copiarTodosPedidos()"><i class="fas fa-copy"></i> Copiar tudo</button>
                     <button class="btn-secondary" onclick="window.baixarPlanilhaPedidos()"><i class="fas fa-file-excel"></i> Baixar planilha</button>
                     <button class="btn-secondary" onclick="window.imprimirPedidosSelecionados()"><i class="fas fa-print"></i> Imprimir selecionados</button>
                     <button class="btn-secondary" style="background: var(--danger); color: white;" onclick="window.limparPedidosExtraidos()">Limpar lista</button>
@@ -1333,6 +1334,13 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
         // Só os números dos pedidos, separados por ; (formato de colar no VD+)
         await navigator.clipboard.writeText(selecionados.map(p => p.pedido).join(';'));
         mostrarToast(`${selecionados.length} pedido(s) copiado(s)!`, 'success');
+    };
+
+    window.copiarTodosPedidos = async () => {
+        const todos = pedidosFiltrados();
+        if (!todos.length) { mostrarToast('Nenhum pedido na lista para copiar', 'error'); return; }
+        await navigator.clipboard.writeText(todos.map(p => p.pedido).join(';'));
+        mostrarToast(`${todos.length} pedido(s) copiado(s)!`, 'success');
     };
 
     window.baixarPlanilhaPedidos = () => {
