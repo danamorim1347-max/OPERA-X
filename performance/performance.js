@@ -586,6 +586,12 @@ import { carregarBaseProdutos } from "../js/produtos.js";
             itens.map(i => `<div class="rota-pedido"><span><b>${escapeHtml(i.cliente || 'Cliente')}</b>${i.bairro ? ` · ${escapeHtml(i.bairro)}` : ''}</span><span class="rota-detalhe">${escapeHtml(i.pedido || '')}${i.status ? ` · ${escapeHtml(i.status)}` : ''}</span></div>`).join('') + `</div>`;
     }
 
+    window.escolherModoOperacao = function(aba) {
+        document.getElementById('escolhaOperacao').style.display = 'none';
+        document.getElementById('abasOperacao').style.display = '';
+        window.setAbaOperacao(aba);
+    };
+
     window.setAbaOperacao = async function(aba) {
         abaOperacaoAtual = aba;
         document.getElementById('abaOperacao').classList.toggle('active', aba === 'operacao');

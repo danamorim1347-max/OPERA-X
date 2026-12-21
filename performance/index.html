@@ -68,7 +68,19 @@
         </div>
     </div>
 
-    <div class="operacao-abas">
+    <div id="escolhaOperacao" class="escolha-operacao">
+        <button class="escolha-card" onclick="window.escolherModoOperacao('operacao')">
+            <span class="escolha-icone"><i class="fas fa-chart-line"></i></span>
+            <span class="escolha-titulo">Operação</span>
+            <span class="escolha-desc">Pedidos, separação, estoque e ranking da equipe</span>
+        </button>
+        <button class="escolha-card" onclick="window.escolherModoOperacao('rotas')">
+            <span class="escolha-icone"><i class="fas fa-route"></i></span>
+            <span class="escolha-titulo">Acompanhamento de rotas</span>
+            <span class="escolha-desc">Rotas do dia em tempo real: entregues, faltando e falhas</span>
+        </button>
+    </div>
+    <div class="operacao-abas" id="abasOperacao" style="display:none;">
         <button class="operacao-aba active" id="abaOperacao" onclick="window.setAbaOperacao('operacao')"><i class="fas fa-chart-line"></i> Operação</button>
         <button class="operacao-aba" id="abaRotas" onclick="window.setAbaOperacao('rotas')"><i class="fas fa-route"></i> Acompanhamento de rotas</button>
     </div>
