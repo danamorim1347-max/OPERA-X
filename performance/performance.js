@@ -685,30 +685,11 @@ import { carregarBaseProdutos } from "../js/produtos.js";
                     <input type="text" class="config-field" style="flex:1;min-width:180px;" placeholder="Filtrar por cidade, motorista, rota ou status" value="${escapeHtml(rotasBusca)}" oninput="window.buscarRotas(this.value)">
                     <button class="filter-btn" onclick="window.atualizarRotas()"><i class="fas fa-rotate"></i> ATUALIZAR</button>
                 </div>
-                <p id="rotasAtualizadoInfo" style="color:#64748b;font-size:.8rem;margin-bottom:6px;"><i class="fas fa-satellite-dish"></i> ${atualizado}</p>
-                <div class="progress-bar" style="margin-bottom:4px;"><div class="progress-fill" id="rotasProgressoSync" style="width:0%;background:linear-gradient(90deg,#4f46e5,#0891b2);transition:width 1s linear;"></div></div>
-                <p id="rotasProximaSync" style="color:#64748b;font-size:.75rem;margin-bottom:14px;"></p>
+                <p id="rotasAtualizadoInfo" style="color:#64748b;font-size:.8rem;margin-bottom:14px;"><i class="fas fa-satellite-dish"></i> ${atualizado}</p>
                 <div id="rotasLista"></div>
             </div>`;
         renderRotasLista();
     }
-
-    function tickProximaSync() {
-        const barra = document.getElementById('rotasProgressoSync');
-        const texto = document.getElementById('rotasProximaSync');
-        if (!barra || !texto || !rotasAtualizadoEm) return;
-        const inicio = new Date(rotasAtualizadoEm).getTime();
-        const ciclo = 30 * 60 * 1000;
-        const agora = Date.now();
-        let proxima = inicio + ciclo;
-        while (proxima <= agora) proxima += ciclo;
-        const restante = proxima - agora;
-        const decorrido = ciclo - restante;
-        barra.style.width = Math.min(100, Math.round(decorrido / ciclo * 100)) + '%';
-        const min = Math.floor(restante / 60000), seg = Math.floor(restante % 60000 / 1000);
-        texto.textContent = `⏱️ Próxima atualização em ${String(min).padStart(2, '0')}:${String(seg).padStart(2, '0')}`;
-    }
-    setInterval(tickProximaSync, 1000);
 
     function renderRotasLista() {
         const lista = document.getElementById('rotasLista');
