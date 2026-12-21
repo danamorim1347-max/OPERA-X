@@ -636,7 +636,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
             if (primeira || !document.getElementById('rotasLista')) renderRotas();
             else {
                 const info = document.getElementById('rotasAtualizadoInfo');
-                if (info && rotasAtualizadoEm) info.innerHTML = `<i class="fas fa-satellite-dish"></i> Atualizado da Plataforma Logística em ${new Date(rotasAtualizadoEm).toLocaleString('pt-BR')} · sincronização automática a cada 30 minutos`;
+                if (info && rotasAtualizadoEm) info.innerHTML = `<i class="fas fa-satellite-dish"></i> Atualizado da Plataforma Logística em ${new Date(rotasAtualizadoEm).toLocaleString('pt-BR')} · sincronização automática a cada 15 minutos`;
                 renderRotasLista();
             }
         }, (e) => { console.error(e); rotasCarregadas = true; renderRotas(); });
@@ -677,8 +677,8 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         const container = document.getElementById('rotasContent');
         if (!container) return;
         const atualizado = rotasAtualizadoEm
-            ? `Atualizado da Plataforma Logística em ${new Date(rotasAtualizadoEm).toLocaleString('pt-BR')} · sincronização automática a cada 30 minutos`
-            : 'Aguardando a primeira sincronização da Plataforma Logística (automática a cada 30 minutos)';
+            ? `Atualizado da Plataforma Logística em ${new Date(rotasAtualizadoEm).toLocaleString('pt-BR')} · sincronização automática a cada 15 minutos`
+            : 'Aguardando a primeira sincronização da Plataforma Logística (automática a cada 15 minutos)';
         container.innerHTML = `
             <div class="card" style="padding:20px;">
                 <div class="rotas-toolbar">
