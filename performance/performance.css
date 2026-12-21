@@ -207,3 +207,4 @@
         .rota-numeros { font-weight: 800; text-align: right; }
         .rota-status { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: .7rem; font-weight: 800; margin-top: 4px; }
         .rota-falha { color: #dc2626; font-weight: 900; }
+        .rotas-motoristas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 6px; }

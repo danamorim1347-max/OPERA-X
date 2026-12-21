@@ -576,7 +576,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
     let rotasDados = [];
     let rotasAtualizadoEm = null;
     let rotasCarregadas = false;
-    let rotasPeriodo = 'semana';
+    let rotasPeriodo = 'hoje';
     let rotasBusca = '';
 
     window.setAbaOperacao = async function(aba) {
@@ -656,14 +656,12 @@ import { carregarBaseProdutos } from "../js/produtos.js";
     function renderRotas() {
         const container = document.getElementById('rotasContent');
         if (!container) return;
-        const periodos = [['hoje', 'HOJE'], ['amanha', 'AMANHÃ'], ['semana', 'PRÓXIMOS 7 DIAS'], ['aberto', 'EM ABERTO']];
         const atualizado = rotasAtualizadoEm
             ? `Atualizado da Plataforma Logística em ${new Date(rotasAtualizadoEm).toLocaleString('pt-BR')} · sincronização automática a cada 30 minutos`
             : 'Aguardando a primeira sincronização da Plataforma Logística (automática a cada 30 minutos)';
         container.innerHTML = `
             <div class="card" style="padding:20px;">
                 <div class="rotas-toolbar">
-                    ${periodos.map(([v, rotulo]) => `<button class="filter-btn ${rotasPeriodo === v ? 'active' : ''}" onclick="window.setPeriodoRotas('${v}')">${rotulo}</button>`).join('')}
                     <input type="text" class="config-field" style="flex:1;min-width:180px;" placeholder="Filtrar por cidade, motorista, rota ou status" value="${escapeHtml(rotasBusca)}" oninput="window.buscarRotas(this.value)">
                     <button class="filter-btn" onclick="window.atualizarRotas()"><i class="fas fa-rotate"></i> ATUALIZAR</button>
                 </div>
@@ -678,7 +676,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         if (!lista) return;
         const rotas = rotasFiltradas();
         if (!rotas.length) {
-            lista.innerHTML = '<div class="empty-state"><i class="fas fa-route"></i><p>Nenhuma rota nesse período</p></div>';
+            lista.innerHTML = '<div class="empty-state"><i class="fas fa-route"></i><p>Nenhuma rota hoje ainda</p></div>';
             return;
         }
         const soma = (campo) => rotas.reduce((s, r) => s + (Number(r[campo]) || 0), 0);
@@ -690,18 +688,28 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         ];
         let html = `<div class="rotas-resumo">${cartoes.map(([rotulo, valor, cor]) =>
             `<div class="metric-card" style="border-left-color:${cor};"><div class="metric-label">${rotulo}</div><div class="metric-value">${valor}</div></div>`).join('')}</div>`;
-        const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-        const amanha = new Date(hoje); amanha.setDate(hoje.getDate() + 1);
-        let diaAtual = '';
+        // Dash por motorista (rotas do dia)
+        const porMotorista = {};
         for (const r of rotas) {
-            const chave = r.dataObj.toDateString();
-            if (chave !== diaAtual) {
-                diaAtual = chave;
-                const d = new Date(r.dataObj); d.setHours(0, 0, 0, 0);
-                const rotulo = d.getTime() === hoje.getTime() ? 'Hoje' : d.getTime() === amanha.getTime() ? 'Amanhã' :
-                    r.dataObj.toLocaleDateString('pt-BR', { weekday: 'long' });
-                html += `<div class="rota-dia">${rotulo} · ${r.dataObj.toLocaleDateString('pt-BR')}</div>`;
-            }
+            const nome = (r.motorista || 'Sem motorista').trim();
+            if (!porMotorista[nome]) porMotorista[nome] = { rotas: 0, cidades: [], total: 0, entregues: 0, faltam: 0, falhas: 0 };
+            const m = porMotorista[nome];
+            m.rotas++; m.cidades.push(r.cidade);
+            m.total += Number(r.total) || 0; m.entregues += Number(r.entregues) || 0;
+            m.faltam += Number(r.faltam) || 0; m.falhas += Number(r.falhas) || 0;
+        }
+        html += `<div class="rota-dia">Motoristas de hoje</div><div class="rotas-motoristas">` +
+            Object.entries(porMotorista).map(([nome, m]) => {
+                const percM = m.total ? Math.round(m.entregues / m.total * 100) : 0;
+                return `<div class="metric-card" style="border-left-color:#4f46e5;">
+                    <div class="metric-label">${escapeHtml(nome)}</div>
+                    <div class="metric-value">${percM}%</div>
+                    <div class="rota-detalhe">${m.rotas} rota(s) · ${escapeHtml(m.cidades.join(', '))}</div>
+                    <div class="rota-detalhe"><b>${m.entregues}/${m.total}</b> entregues · faltam <b>${m.faltam}</b>${m.falhas ? ` · <span class="rota-falha">${m.falhas} falha(s)</span>` : ''}</div>
+                    <div class="progress-bar" style="margin-top:8px;"><div class="progress-fill" style="width:${percM}%;background:#16a34a;"></div></div>
+                </div>`;
+            }).join('') + `</div><div class="rota-dia">Rotas de hoje</div>`;
+        for (const r of rotas) {
             const percRota = r.total ? Math.round((Number(r.entregues) || 0) / r.total * 100) : 0;
             html += `<div class="rota-item">
                 <div style="flex:1;min-width:220px;">
