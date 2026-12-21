@@ -77,7 +77,7 @@ import { produtosDasLinhas, salvarBaseProdutos } from "./produtos.js";
             if (Object.keys(produtos).length === 0) throw new Error('Nenhum produto válido encontrado');
             status.textContent = '⏳ Salvando e atualizando as opções...';
             const resumo = await salvarBaseProdutos(database, cpIdAtual, produtos);
-            status.textContent = `✅ Pronto! ${resumo.novos} novos, ${resumo.atualizados} atualizados — ${resumo.total} produtos salvos para todas as opções.`;
+            status.textContent = `✅ Pronto! ${resumo.novos} novos, ${resumo.atualizados} atualizados — ${resumo.totalFisico} produtos com físico salvos para todas as opções.`;
             mostrarToast('Planilha atualizada em todas as opções!', 'success');
         } catch (error) {
             status.textContent = '❌ ' + error.message;

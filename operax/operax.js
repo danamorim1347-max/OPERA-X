@@ -308,7 +308,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
                 const resumo = await salvarBaseProdutos(db, cpIdAtual, produtos);
                 progressFill.style.width = '100%';
                 statusSpan.innerText = 'Concluído!';
-                mostrarToast(`Base atualizada: ${resumo.novos} novos, ${resumo.atualizados} atualizados (${resumo.total} produtos salvos)`, 'success');
+                mostrarToast(`Base atualizada: ${resumo.novos} novos, ${resumo.atualizados} atualizados (${resumo.totalFisico} produtos com físico salvos)`, 'success');
                 setTimeout(() => { window.closeUploadModal(); carregarInventario(); }, 1500);
             } catch (error) {
                 mostrarToast('Erro ao processar arquivo: ' + error.message, 'error');
@@ -348,7 +348,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
             const resumo = await salvarBaseProdutos(db, cpIdAtual, produtos);
             progressFill.style.width = '100%';
             statusSpan.innerText = 'Concluído!';
-            mostrarToast(`Base atualizada: ${resumo.novos} novos, ${resumo.atualizados} atualizados (${resumo.total} produtos salvos)`, 'success');
+            mostrarToast(`Base atualizada: ${resumo.novos} novos, ${resumo.atualizados} atualizados (${resumo.totalFisico} produtos com físico salvos)`, 'success');
             setTimeout(() => { window.closeUploadModal(); carregarInventario(); }, 1500);
         } catch (error) {
             mostrarToast('Erro ao importar do link: ' + error.message, 'error');
@@ -1055,6 +1055,334 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
         window.closePendingModal();
     };
     
+    // MÓDULO EXTRAIR PEDIDOS (romaneio em PDF)
+    let pedidosExtraidos = [];
+    let pedidosSelecionados = new Set();
+    let pedidosFiltro = { busca: '', rota: '', cidade: '', multiplos: false };
+    let pdfJsPromise = null;
+
+    function normalizarTextoPedido(txt) {
+        return String(txt || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+    }
+    function idPedidoExtraido(p) { return `${p.rota}|${p.pedido || p.nf}`; }
+
+    function carregarPdfJs() {
+        if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+        if (!pdfJsPromise) {
+            pdfJsPromise = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+                script.onload = () => {
+                    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                    resolve(window.pdfjsLib);
+                };
+                script.onerror = () => reject(new Error('Não consegui carregar o leitor de PDF'));
+                document.head.appendChild(script);
+            });
+        }
+        return pdfJsPromise;
+    }
+
+    // Lê um romaneio da Plataforma Logística: colunas NF/CEP/Nome/Pedido/Bairro/Cidade/Endereço
+    async function extrairPedidosDoPdf(file) {
+        const pdfjsLib = await carregarPdfJs();
+        const dados = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: dados }).promise;
+        const pedidos = [];
+        let rota = '', motorista = '';
+        for (let pagina = 1; pagina <= pdf.numPages; pagina++) {
+            const page = await pdf.getPage(pagina);
+            const conteudo = await page.getTextContent();
+            const palavras = [];
+            for (const item of conteudo.items) {
+                const texto = item.str || '';
+                const x = item.transform[4], y = -item.transform[5];
+                const largura = item.width || 0;
+                for (const m of texto.matchAll(/\S+/g)) {
+                    palavras.push({ t: m[0], x: x + (texto.length ? largura * (m.index / texto.length) : 0), y });
+                }
+            }
+            const achar = (rotulo) => { const w = palavras.find(p => p.t === rotulo); return w ? w.x : null; };
+            for (const w of palavras) {
+                if (w.t === 'Rota:') {
+                    const cand = palavras.filter(v => Math.abs(v.y - w.y) < 3 && v.x > w.x && /^\d+$/.test(v.t));
+                    if (cand.length) rota = cand[0].t;
+                }
+                if (w.t.startsWith('Motorista:')) {
+                    const linha = palavras.filter(v => Math.abs(v.y - w.y) < 3 && v.x >= w.x).sort((a, b) => a.x - b.x);
+                    motorista = linha.map(v => v.t).join(' ').replace(/^Motorista:\s*/, '').split('Assinatura:')[0].trim();
+                }
+            }
+            const colunas = [['nf', achar('NF')], ['cep', achar('CEP')], ['nome', achar('Nome')], ['pedido', achar('Pedido')], ['bairro', achar('Bairro')], ['cidade', achar('Cidade/UF')], ['endereco', achar('Endereço')]];
+            if (colunas.some(([, x]) => x === null)) continue;
+            const colunaDe = (x) => { let nome = null; for (const [n, cx] of colunas) if (x >= cx - 3) nome = n; return nome; };
+            const headerY = Math.min(...palavras.filter(p => p.t === 'NF').map(p => p.y));
+            const linhas = [];
+            for (const w of [...palavras].sort((a, b) => a.y - b.y || a.x - b.x)) {
+                if (linhas.length && Math.abs(w.y - linhas[linhas.length - 1][0]) <= 3) linhas[linhas.length - 1][1].push(w);
+                else linhas.push([w.y, [w]]);
+            }
+            let atual = null;
+            for (const [y, ws] of linhas) {
+                if (y <= headerY + 3) continue;
+                const celulas = {};
+                for (const w of [...ws].sort((a, b) => a.x - b.x)) {
+                    const c = colunaDe(w.x);
+                    if (c) (celulas[c] = celulas[c] || []).push(w.t);
+                }
+                const nf = (celulas.nf || []).join(' ');
+                if (/^\d{4,}$/.test(nf)) {
+                    atual = { rota, motorista, nf, cep: '', nome: '', pedido: '', bairro: '', cidade: '', endereco: '', arquivo: file.name };
+                    pedidos.push(atual);
+                }
+                if (!atual) continue;
+                for (const c of ['cep', 'nome', 'pedido', 'bairro', 'cidade', 'endereco']) {
+                    if (celulas[c]) atual[c] = (atual[c] + ' ' + celulas[c].join(' ')).trim();
+                }
+            }
+        }
+        // Cidade colada no bairro (ex.: "BRANCACURURUPU/MA"): usa a cidade mais comum do arquivo
+        const contagemCidade = {};
+        pedidos.forEach(p => { if (p.cidade) contagemCidade[p.cidade] = (contagemCidade[p.cidade] || 0) + 1; });
+        const cidadeComum = Object.entries(contagemCidade).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+        for (const p of pedidos) {
+            if (cidadeComum && p.cidade.length > cidadeComum.length && p.cidade.endsWith(cidadeComum)) {
+                p.bairro = (p.bairro + ' ' + p.cidade.slice(0, -cidadeComum.length)).trim();
+                p.cidade = cidadeComum;
+            }
+            p.bairro = p.bairro.replace(/\s+,/g, ',').replace(/\s+/g, ' ').trim();
+            p.nome = p.nome.replace(/\s+/g, ' ').trim();
+            p.endereco = p.endereco.replace(/\s+/g, ' ').trim();
+        }
+        return pedidos.filter(p => p.pedido || p.nome);
+    }
+
+    window.processarPdfsPedidos = async (input) => {
+        const arquivos = Array.from(input.files || []);
+        if (!arquivos.length) return;
+        let novos = 0, duplicados = 0;
+        const erros = [];
+        for (const arquivo of arquivos) {
+            try {
+                const extraidos = await extrairPedidosDoPdf(arquivo);
+                if (!extraidos.length) { erros.push(arquivo.name); continue; }
+                for (const p of extraidos) {
+                    if (pedidosExtraidos.some(e => idPedidoExtraido(e) === idPedidoExtraido(p))) duplicados++;
+                    else { pedidosExtraidos.push(p); novos++; }
+                }
+            } catch (err) {
+                console.error(err);
+                erros.push(arquivo.name);
+            }
+        }
+        input.value = '';
+        renderPedidosLista();
+        let msg = `${novos} pedido(s) extraído(s) de ${arquivos.length} arquivo(s)`;
+        if (duplicados) msg += ` · ${duplicados} já estavam na lista`;
+        if (erros.length) msg += ` · não consegui ler: ${erros.join(', ')}`;
+        mostrarToast(msg, erros.length && !novos ? 'error' : 'success');
+    };
+
+    function contagemPorCliente() {
+        const mapa = {};
+        pedidosExtraidos.forEach(p => { const k = normalizarTextoPedido(p.nome); mapa[k] = (mapa[k] || 0) + 1; });
+        return mapa;
+    }
+
+    function pedidosFiltrados() {
+        const contagem = contagemPorCliente();
+        const busca = normalizarTextoPedido(pedidosFiltro.busca);
+        return pedidosExtraidos
+            .filter(p => !pedidosFiltro.rota || p.rota === pedidosFiltro.rota)
+            .filter(p => !pedidosFiltro.cidade || p.cidade === pedidosFiltro.cidade)
+            .filter(p => !pedidosFiltro.multiplos || contagem[normalizarTextoPedido(p.nome)] > 1)
+            .filter(p => !busca || normalizarTextoPedido(`${p.nome} ${p.pedido} ${p.nf} ${p.rota} ${p.cidade} ${p.bairro} ${p.motorista}`).includes(busca))
+            .sort((a, b) => normalizarTextoPedido(a.nome).localeCompare(normalizarTextoPedido(b.nome)) || String(a.rota).localeCompare(String(b.rota)) || String(a.pedido).localeCompare(String(b.pedido)));
+    }
+
+    function renderPedidos() {
+        return `
+            <div class="card">
+                <div class="card-title"><i class="fas fa-file-pdf"></i> Extrair Pedidos do Romaneio</div>
+                <div class="input-group">
+                    <label>Romaneios em PDF (pode subir vários de uma vez)</label>
+                    <input type="file" id="pedidosPdfInput" accept=".pdf,application/pdf" multiple onchange="window.processarPdfsPedidos(this)">
+                    <p style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 6px;">
+                        <i class="fas fa-info-circle"></i> Suba de novo para juntar mais rotas na mesma lista. Pedidos do mesmo cliente ficam um depois do outro. Nada é salvo no banco de dados — fica só nesta tela.
+                    </p>
+                </div>
+                <div class="pedidos-filtros">
+                    <input type="text" id="pedidosBusca" placeholder="Filtrar por cliente, pedido, NF, bairro..." value="${utils.escapeHtml(pedidosFiltro.busca)}" oninput="window.filtrarPedidos('busca', this.value)">
+                    <select id="pedidosFiltroRota" onchange="window.filtrarPedidos('rota', this.value)"><option value="">Todas as rotas</option></select>
+                    <select id="pedidosFiltroCidade" onchange="window.filtrarPedidos('cidade', this.value)"><option value="">Todas as cidades</option></select>
+                </div>
+                <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 14px; cursor: pointer;">
+                    <input type="checkbox" id="pedidosSoMultiplos" style="width: 20px; height: 20px; accent-color: var(--accent);" ${pedidosFiltro.multiplos ? 'checked' : ''} onchange="window.filtrarPedidos('multiplos', this.checked)">
+                    Só clientes com mais de um pedido
+                </label>
+                <div class="pedidos-acoes">
+                    <button class="btn-secondary" onclick="window.selecionarPedidosFiltrados()"><i class="fas fa-check-double"></i> Selecionar filtrados</button>
+                    <button class="btn-secondary" onclick="window.limparSelecaoPedidos()">Limpar seleção</button>
+                    <button class="btn-secondary" onclick="window.copiarPedidosSelecionados()"><i class="fas fa-copy"></i> Copiar selecionados</button>
+                    <button class="btn-secondary" onclick="window.copiarTodosPedidos()"><i class="fas fa-copy"></i> Copiar tudo</button>
+                    <button class="btn-secondary" onclick="window.baixarPlanilhaPedidos()"><i class="fas fa-file-excel"></i> Baixar planilha</button>
+                    <button class="btn-secondary" onclick="window.imprimirPedidosSelecionados()"><i class="fas fa-print"></i> Imprimir selecionados</button>
+                    <button class="btn-secondary" style="background: var(--danger); color: white;" onclick="window.limparPedidosExtraidos()">Limpar lista</button>
+                </div>
+                <div class="pedidos-resumo" id="pedidosResumo"></div>
+                <div id="pedidosLista"></div>
+            </div>
+        `;
+    }
+
+    window.filtrarPedidos = (campo, valor) => { pedidosFiltro[campo] = valor; renderPedidosLista(); };
+
+    function atualizarResumoPedidos(filtrados) {
+        const resumo = document.getElementById('pedidosResumo');
+        if (!resumo) return;
+        const clientes = new Set(filtrados.map(p => normalizarTextoPedido(p.nome))).size;
+        resumo.textContent = pedidosExtraidos.length
+            ? `${filtrados.length} pedido(s) · ${clientes} cliente(s) · ${pedidosSelecionados.size} selecionado(s)`
+            : '';
+    }
+
+    function renderPedidosLista() {
+        const lista = document.getElementById('pedidosLista');
+        if (!lista) return;
+        const selectRota = document.getElementById('pedidosFiltroRota');
+        const selectCidade = document.getElementById('pedidosFiltroCidade');
+        if (selectRota) {
+            const rotas = [...new Set(pedidosExtraidos.map(p => p.rota).filter(Boolean))].sort();
+            selectRota.innerHTML = '<option value="">Todas as rotas</option>' + rotas.map(r => `<option value="${utils.escapeHtml(r)}" ${r === pedidosFiltro.rota ? 'selected' : ''}>Rota ${utils.escapeHtml(r)}</option>`).join('');
+        }
+        if (selectCidade) {
+            const cidades = [...new Set(pedidosExtraidos.map(p => p.cidade).filter(Boolean))].sort();
+            selectCidade.innerHTML = '<option value="">Todas as cidades</option>' + cidades.map(c => `<option value="${utils.escapeHtml(c)}" ${c === pedidosFiltro.cidade ? 'selected' : ''}>${utils.escapeHtml(c)}</option>`).join('');
+        }
+        const filtrados = pedidosFiltrados();
+        atualizarResumoPedidos(filtrados);
+        if (!pedidosExtraidos.length) {
+            lista.innerHTML = '<div class="empty-state"><i class="fas fa-file-pdf fa-2x"></i><p style="margin-top: 8px;">Nenhum romaneio subido ainda</p></div>';
+            return;
+        }
+        if (!filtrados.length) {
+            lista.innerHTML = '<div class="empty-state"><p>Nenhum pedido com esse filtro</p></div>';
+            return;
+        }
+        const contagem = contagemPorCliente();
+        let html = '';
+        let clienteAtual = null;
+        for (const p of filtrados) {
+            const chave = normalizarTextoPedido(p.nome);
+            if (chave !== clienteAtual) {
+                if (clienteAtual !== null) html += '</div>';
+                clienteAtual = chave;
+                const total = contagem[chave] || 1;
+                html += `<div class="pedido-grupo ${total > 1 ? 'multiplo' : ''}">
+                    <div class="pedido-grupo-cabecalho">
+                        <input type="checkbox" title="Selecionar os pedidos deste cliente" onchange="window.selecionarClientePedidos('${utils.escapeHtml(chave)}', this.checked)">
+                        <span>${utils.escapeHtml(p.nome || 'Sem nome')}</span>
+                        ${total > 1 ? `<span class="badge badge-warning">${total} pedidos</span>` : ''}
+                    </div>`;
+            }
+            const id = idPedidoExtraido(p);
+            html += `<div class="pedido-item">
+                <input type="checkbox" ${pedidosSelecionados.has(id) ? 'checked' : ''} onchange="window.togglePedidoSelecionado('${utils.escapeHtml(id)}', this.checked)">
+                <div>
+                    <span class="pedido-numero">${utils.escapeHtml(p.pedido)}</span>
+                    <span class="badge badge-info">NF ${utils.escapeHtml(p.nf)}</span>
+                    ${p.rota ? `<span class="badge badge-success">Rota ${utils.escapeHtml(p.rota)}</span>` : ''}
+                    <div class="pedido-detalhe">${utils.escapeHtml([p.bairro, p.cidade].filter(Boolean).join(' · '))}<br>${utils.escapeHtml(p.endereco)}${p.motorista ? `<br>Motorista: ${utils.escapeHtml(p.motorista)}` : ''}</div>
+                </div>
+            </div>`;
+        }
+        if (clienteAtual !== null) html += '</div>';
+        lista.innerHTML = html;
+    }
+
+    window.togglePedidoSelecionado = (id, marcado) => {
+        if (marcado) pedidosSelecionados.add(id); else pedidosSelecionados.delete(id);
+        atualizarResumoPedidos(pedidosFiltrados());
+    };
+    window.selecionarClientePedidos = (chave, marcado) => {
+        pedidosFiltrados().filter(p => normalizarTextoPedido(p.nome) === chave)
+            .forEach(p => marcado ? pedidosSelecionados.add(idPedidoExtraido(p)) : pedidosSelecionados.delete(idPedidoExtraido(p)));
+        renderPedidosLista();
+    };
+    window.selecionarPedidosFiltrados = () => {
+        pedidosFiltrados().forEach(p => pedidosSelecionados.add(idPedidoExtraido(p)));
+        renderPedidosLista();
+    };
+    window.limparSelecaoPedidos = () => { pedidosSelecionados.clear(); renderPedidosLista(); };
+    window.limparPedidosExtraidos = () => {
+        pedidosExtraidos = []; pedidosSelecionados.clear();
+        pedidosFiltro = { busca: '', rota: '', cidade: '', multiplos: false };
+        const busca = document.getElementById('pedidosBusca'); if (busca) busca.value = '';
+        const multiplos = document.getElementById('pedidosSoMultiplos'); if (multiplos) multiplos.checked = false;
+        renderPedidosLista();
+    };
+
+    function pedidosParaExportar() {
+        const selecionados = pedidosFiltrados().filter(p => pedidosSelecionados.has(idPedidoExtraido(p)));
+        if (!selecionados.length) mostrarToast('Selecione pelo menos um pedido', 'error');
+        return selecionados;
+    }
+
+    window.copiarPedidosSelecionados = async () => {
+        const selecionados = pedidosParaExportar();
+        if (!selecionados.length) return;
+        // Só os números dos pedidos, separados por ; (formato de colar no VD+)
+        await navigator.clipboard.writeText(selecionados.map(p => p.pedido).join(';'));
+        mostrarToast(`${selecionados.length} pedido(s) copiado(s)!`, 'success');
+    };
+
+    window.copiarTodosPedidos = async () => {
+        const todos = pedidosFiltrados();
+        if (!todos.length) { mostrarToast('Nenhum pedido na lista para copiar', 'error'); return; }
+        await navigator.clipboard.writeText(todos.map(p => p.pedido).join(';'));
+        mostrarToast(`${todos.length} pedido(s) copiado(s)!`, 'success');
+    };
+
+    window.baixarPlanilhaPedidos = () => {
+        const selecionados = pedidosParaExportar();
+        if (!selecionados.length) return;
+        const linhas = selecionados.map(p => ({
+            Cliente: p.nome, Pedido: p.pedido, NF: p.nf, Rota: p.rota, Motorista: p.motorista,
+            Bairro: p.bairro, Cidade: p.cidade, CEP: p.cep, Endereço: p.endereco, Arquivo: p.arquivo
+        }));
+        if (window.XLSX) {
+            const planilha = XLSX.utils.json_to_sheet(linhas);
+            const livro = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(livro, planilha, 'Pedidos');
+            XLSX.writeFile(livro, 'pedidos-extraidos.xlsx');
+        } else {
+            mostrarToast('Planilha indisponível agora, usa o Copiar selecionados', 'error');
+            return;
+        }
+        mostrarToast(`Planilha com ${selecionados.length} pedido(s) baixada!`, 'success');
+    };
+
+    window.imprimirPedidosSelecionados = () => {
+        const selecionados = pedidosParaExportar();
+        if (!selecionados.length) return;
+        let linhas = '', clienteAtual = null;
+        for (const p of selecionados) {
+            const chave = normalizarTextoPedido(p.nome);
+            if (chave !== clienteAtual) {
+                clienteAtual = chave;
+                linhas += `<tr class="cliente"><td colspan="5">${utils.escapeHtml(p.nome)}</td></tr>`;
+            }
+            linhas += `<tr><td>☐</td><td>${utils.escapeHtml(p.pedido)}</td><td>${utils.escapeHtml(p.nf)}</td><td>${utils.escapeHtml(p.rota)}</td><td>${utils.escapeHtml([p.bairro, p.cidade].filter(Boolean).join(' · '))}<br><small>${utils.escapeHtml(p.endereco)}</small></td></tr>`;
+        }
+        const janela = window.open('', '_blank');
+        janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Pedidos selecionados</title>
+            <style>body{font-family:Arial,sans-serif;padding:16px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px;text-align:left;font-size:13px}.cliente td{background:#eee;font-weight:bold}</style></head>
+            <body><h2>Pedidos selecionados (${selecionados.length})</h2>
+            <table><tr><th></th><th>Pedido</th><th>NF</th><th>Rota</th><th>Bairro/Cidade · Endereço</th></tr>${linhas}</table>
+            <script>window.print()<\/script></body></html>`);
+        janela.document.close();
+    };
+
     // CONTROLE DE MÓDULOS
     window.setModulo = async (modulo) => {
         moduloAtual = modulo;
@@ -1068,6 +1396,9 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
             container.innerHTML = renderEtiquetas();
             renderLabelForm();
             loadPrintQueue();
+        } else if (modulo === 'pedidos') {
+            container.innerHTML = renderPedidos();
+            renderPedidosLista();
         } else if (modulo === 'reposicao') {
             container.innerHTML = renderReposicao();
             await checkPendingCount();

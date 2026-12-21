@@ -571,6 +571,189 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         return { ranking, totalPedidos, totalItens, totalTempo, mediaEquipe };
     }
     
+    // ABA ACOMPANHAMENTO DE ROTAS (tempo real, sincronizado da Plataforma Logística)
+    let abaOperacaoAtual = 'operacao';
+    let rotasDados = [];
+    let rotasAtualizadoEm = null;
+    let rotasCarregadas = false;
+    let rotasPeriodo = 'hoje';
+    let rotasBusca = '';
+    const rotasAbertas = new Set();
+    window.toggleRotaCard = function(chave) { rotasAbertas.has(chave) ? rotasAbertas.delete(chave) : rotasAbertas.add(chave); renderRotasLista(); };
+    function detalhePedidosHtml(titulo, itens, cor) {
+        if (!itens || !itens.length) return '';
+        return `<div style="margin-top:10px;"><div style="font-weight:800;color:${cor};font-size:.82rem;">${titulo} (${itens.length})</div>` +
+            itens.map(i => `<div class="rota-pedido"><span><b>${escapeHtml(i.cliente || 'Cliente')}</b>${i.bairro ? ` · ${escapeHtml(i.bairro)}` : ''}</span><span class="rota-detalhe">${escapeHtml(i.pedido || '')}${i.status ? ` · ${escapeHtml(i.status)}` : ''}</span></div>`).join('') + `</div>`;
+    }
+
+    window.escolherModoOperacao = function(aba) {
+        document.getElementById('escolhaOperacao').style.display = 'none';
+        document.getElementById('abasOperacao').style.display = '';
+        window.setAbaOperacao(aba);
+    };
+
+    window.setAbaOperacao = async function(aba) {
+        abaOperacaoAtual = aba;
+        document.getElementById('abaOperacao').classList.toggle('active', aba === 'operacao');
+        document.getElementById('abaRotas').classList.toggle('active', aba === 'rotas');
+        document.getElementById('mainContent').style.display = aba === 'operacao' ? '' : 'none';
+        const filtros = document.getElementById('filtrosOperacao'); if (filtros) filtros.style.display = aba === 'operacao' ? '' : 'none';
+        document.getElementById('rotasContent').style.display = aba === 'rotas' ? '' : 'none';
+        if (aba === 'rotas' && !rotasCarregadas) await carregarRotas();
+    };
+
+    // Recebe a sincronização feita pela Ferramenta a partir da Plataforma Logística
+    async function importarSincronizacaoRotas() {
+        const marcador = '#sincronizar-rotas=';
+        if (!location.hash.startsWith(marcador)) return;
+        try {
+            const json = decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(marcador.length)))));
+            const dados = JSON.parse(json);
+            if (dados && Array.isArray(dados.rotas)) {
+                await set(ref(db, `cps/${cpIdAtualLocal}/rotas_acompanhamento`), dados);
+                notificar(`✅ Rotas sincronizadas: ${dados.rotas.length} rota(s)`);
+            }
+        } catch (e) {
+            console.error(e);
+            notificar('❌ Falha ao importar a sincronização das rotas', true);
+        }
+        history.replaceState(null, '', location.pathname + location.search);
+    }
+
+    async function carregarRotas() {
+        const container = document.getElementById('rotasContent');
+        container.innerHTML = '<div class="empty-state"><i class="fas fa-route"></i><p>Carregando acompanhamento...</p></div>';
+        try {
+            const snap = await get(ref(db, `cps/${cpIdAtualLocal}/rotas_acompanhamento`));
+            const dados = snap.val() || {};
+            rotasAtualizadoEm = dados.atualizadoEm || null;
+            rotasDados = (dados.rotas || []).map(r => ({ ...r, dataObj: parseDataPlanilha(r.data) })).filter(r => r.dataObj);
+        } catch (e) {
+            console.error(e);
+            rotasDados = [];
+        }
+        rotasCarregadas = true;
+        renderRotas();
+    }
+    window.atualizarRotas = carregarRotas;
+    window.setPeriodoRotas = function(periodo) { rotasPeriodo = periodo; renderRotas(); };
+    window.buscarRotas = function(valor) { rotasBusca = valor; renderRotasLista(); };
+
+    function rotasFiltradas() {
+        const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+        const amanha = new Date(hoje); amanha.setDate(hoje.getDate() + 1);
+        const busca = rotasBusca.toUpperCase().trim();
+        return rotasDados
+            .filter(r => {
+                const d = new Date(r.dataObj); d.setHours(0, 0, 0, 0);
+                if (rotasPeriodo === 'hoje') return d.getTime() === hoje.getTime();
+                if (rotasPeriodo === 'amanha') return d.getTime() === amanha.getTime();
+                if (rotasPeriodo === 'aberto') return !(r.status || '').toUpperCase().startsWith('FINALIZADA') && !(r.status || '').toUpperCase().startsWith('FECHADA');
+                const fim = new Date(hoje); fim.setDate(hoje.getDate() + 6);
+                return d >= hoje && d <= fim;
+            })
+            .filter(r => !busca || `${r.cidade} ${r.motorista} ${r.id} ${r.status}`.toUpperCase().includes(busca))
+            .sort((a, b) => a.dataObj - b.dataObj || String(a.cidade).localeCompare(String(b.cidade)));
+    }
+
+    function corStatusRota(status) {
+        const s = (status || '').toUpperCase();
+        if (s.includes('COM FALHA')) return 'background:#fee2e2;color:#b91c1c;';
+        if (s.startsWith('FINALIZADA')) return 'background:#dcfce7;color:#15803d;';
+        if (s.includes('TRÂNSITO') || s.includes('TRANSITO')) return 'background:#ede9fe;color:#6d28d9;';
+        if (s.includes('AGUARDANDO')) return 'background:#fce7f3;color:#be185d;';
+        if (s.includes('EXECUÇÃO') || s.includes('EXECUCAO')) return 'background:#fef9c3;color:#a16207;';
+        if (s.startsWith('FECHADA')) return 'background:#e2e8f0;color:#475569;';
+        return 'background:#e0e7ff;color:#3730a3;';
+    }
+
+    function renderRotas() {
+        const container = document.getElementById('rotasContent');
+        if (!container) return;
+        const atualizado = rotasAtualizadoEm
+            ? `Atualizado da Plataforma Logística em ${new Date(rotasAtualizadoEm).toLocaleString('pt-BR')} · sincronização automática a cada 30 minutos`
+            : 'Aguardando a primeira sincronização da Plataforma Logística (automática a cada 30 minutos)';
+        container.innerHTML = `
+            <div class="card" style="padding:20px;">
+                <div class="rotas-toolbar">
+                    <input type="text" class="config-field" style="flex:1;min-width:180px;" placeholder="Filtrar por cidade, motorista, rota ou status" value="${escapeHtml(rotasBusca)}" oninput="window.buscarRotas(this.value)">
+                    <button class="filter-btn" onclick="window.atualizarRotas()"><i class="fas fa-rotate"></i> ATUALIZAR</button>
+                </div>
+                <p style="color:#64748b;font-size:.8rem;margin-bottom:14px;"><i class="fas fa-satellite-dish"></i> ${atualizado}</p>
+                <div id="rotasLista"></div>
+            </div>`;
+        renderRotasLista();
+    }
+
+    function renderRotasLista() {
+        const lista = document.getElementById('rotasLista');
+        if (!lista) return;
+        const rotas = rotasFiltradas();
+        if (!rotas.length) {
+            lista.innerHTML = '<div class="empty-state"><i class="fas fa-route"></i><p>Nenhuma rota hoje ainda</p></div>';
+            return;
+        }
+        const soma = (campo) => rotas.reduce((s, r) => s + (Number(r[campo]) || 0), 0);
+        const total = soma('total'), entregues = soma('entregues'), faltam = soma('faltam'), falhas = soma('falhas');
+        const perc = total ? Math.round(entregues / total * 100) : 0;
+        const cartoes = [
+            ['ROTAS', rotas.length, '#4f46e5'], ['PEDIDOS', total, '#0891b2'], ['ENTREGUES', entregues, '#16a34a'],
+            ['FALTAM', faltam, '#f59e0b'], ['FALHAS', falhas, '#dc2626'], ['% ENTREGUE', perc + '%', '#7c3aed']
+        ];
+        let html = `<div class="rotas-resumo">${cartoes.map(([rotulo, valor, cor]) =>
+            `<div class="metric-card" style="border-left-color:${cor};"><div class="metric-label">${rotulo}</div><div class="metric-value">${valor}</div></div>`).join('')}</div>`;
+        // Dash por motorista (rotas do dia)
+        const porMotorista = {};
+        for (const r of rotas) {
+            const nome = (r.motorista || 'Sem motorista').trim();
+            if (!porMotorista[nome]) porMotorista[nome] = { rotas: 0, cidades: [], total: 0, entregues: 0, faltam: 0, falhas: 0 };
+            const m = porMotorista[nome];
+            m.rotas++; m.cidades.push(r.cidade);
+            m.total += Number(r.total) || 0; m.entregues += Number(r.entregues) || 0;
+            m.faltam += Number(r.faltam) || 0; m.falhas += Number(r.falhas) || 0;
+        }
+        html += `<div class="rota-dia">Motoristas de hoje</div><div class="rotas-motoristas">` +
+            Object.entries(porMotorista).map(([nome, m]) => {
+                const percM = m.total ? Math.round(m.entregues / m.total * 100) : 0;
+                const chaveM = 'motorista-' + nome;
+                const abertaM = rotasAbertas.has(chaveM);
+                const faltamM = rotas.filter(r => (r.motorista || 'Sem motorista').trim() === nome).flatMap(r => (r.faltamDetalhe || []).map(i => ({ ...i, cliente: `${i.cliente || 'Cliente'} (${r.cidade})` })));
+                const falhasM = rotas.filter(r => (r.motorista || 'Sem motorista').trim() === nome).flatMap(r => (r.falhasDetalhe || []).map(i => ({ ...i, cliente: `${i.cliente || 'Cliente'} (${r.cidade})` })));
+                return `<div class="metric-card rota-card-clicavel" style="border-left-color:#4f46e5;" onclick="window.toggleRotaCard('${chaveM.replace(/'/g, "\\'")}')">
+                    <div class="metric-label">${escapeHtml(nome)}</div>
+                    <div class="metric-value">${percM}%</div>
+                    <div class="rota-detalhe">${m.rotas} rota(s) · ${escapeHtml(m.cidades.join(', '))}</div>
+                    <div class="rota-detalhe"><b>${m.entregues}/${m.total}</b> entregues · faltam <b>${m.faltam}</b>${m.falhas ? ` · <span class="rota-falha">${m.falhas} falha(s)</span>` : ''}</div>
+                    <div class="progress-bar" style="margin-top:8px;"><div class="progress-fill" style="width:${percM}%;background:#16a34a;"></div></div>
+                    <div class="rota-detalhe" style="margin-top:6px;">${abertaM ? '▲ fechar' : '▼ ver as falhas'}</div>
+                    ${abertaM ? (detalhePedidosHtml('Falhas', falhasM, '#b91c1c') || '<div class="rota-detalhe" style="margin-top:8px;">Sem falhas 🎉</div>') : ''}
+                </div>`;
+            }).join('') + `</div><div class="rota-dia">Rotas de hoje</div>`;
+        html += '<div class="rotas-grade">';
+        for (const r of rotas) {
+            const percRota = r.total ? Math.round((Number(r.entregues) || 0) / r.total * 100) : 0;
+            const chaveR = 'rota-' + (r.id || r.cidade);
+            const abertaR = rotasAbertas.has(chaveR);
+            html += `<div class="rota-item rota-card-clicavel" onclick="window.toggleRotaCard('${chaveR}')">
+                <div style="flex:1;min-width:220px;">
+                    <span class="rota-cidade">${escapeHtml(r.cidade)}</span>
+                    <div class="rota-detalhe">${escapeHtml(r.motorista || '')}${r.id ? ` · Rota ${escapeHtml(r.id)}` : ''}</div>
+                    ${r.status ? `<span class="rota-status" style="${corStatusRota(r.status)}">${escapeHtml(r.status)}</span>` : ''}
+                    <div class="progress-bar" style="margin-top:10px;"><div class="progress-fill" style="width:${percRota}%;background:#16a34a;"></div></div>
+                </div>
+                <div class="rota-numeros">
+                    ${Number(r.entregues) || 0}/${Number(r.total) || 0} entregues (${percRota}%)
+                    <div style="color:#b45309;">Faltam ${Number(r.faltam) || 0}</div>
+                    ${r.falhas ? `<div class="rota-falha">${r.falhas} falha(s)</div>` : ''}
+                    <div class="rota-detalhe">${abertaR ? '▲ fechar' : '▼ ver as falhas'}</div>
+                </div>
+                ${abertaR ? `<div style="flex-basis:100%;">${detalhePedidosHtml('Falhas', r.falhasDetalhe, '#b91c1c')}${!(r.falhasDetalhe || []).length ? '<div class="rota-detalhe" style="margin-top:8px;">Sem falhas 🎉</div>' : ''}</div>` : ''}
+            </div>`;
+        }
+        html += '</div>';
+        lista.innerHTML = html;
+    }
+
     function atualizarUI() {
         const mainContent = document.getElementById('mainContent');
         
@@ -850,6 +1033,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         if (!cpIdAtualLocal) { window.location.href = '../index.html'; return; }
         
         atualizarRoleDisplayLocal();
+        await importarSincronizacaoRotas();
         
         await carregarConfiguracoes();
         await carregarProdutosBase();
