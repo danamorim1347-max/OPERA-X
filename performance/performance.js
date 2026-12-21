@@ -620,22 +620,28 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         history.replaceState(null, '', location.pathname + location.search);
     }
 
+    let rotasOuvindo = false;
     async function carregarRotas() {
         const container = document.getElementById('rotasContent');
-        container.innerHTML = '<div class="empty-state"><i class="fas fa-route"></i><p>Carregando acompanhamento...</p></div>';
-        try {
-            const snap = await get(ref(db, `cps/${cpIdAtualLocal}/rotas_acompanhamento`));
+        if (!rotasCarregadas) container.innerHTML = '<div class="empty-state"><i class="fas fa-route"></i><p>Carregando acompanhamento...</p></div>';
+        if (rotasOuvindo) return;
+        rotasOuvindo = true;
+        // Tempo real: qualquer sincronização nova atualiza a tela sem recarregar
+        onValue(ref(db, `cps/${cpIdAtualLocal}/rotas_acompanhamento`), (snap) => {
             const dados = snap.val() || {};
             rotasAtualizadoEm = dados.atualizadoEm || null;
             rotasDados = (dados.rotas || []).map(r => ({ ...r, dataObj: parseDataPlanilha(r.data) })).filter(r => r.dataObj);
-        } catch (e) {
-            console.error(e);
-            rotasDados = [];
-        }
-        rotasCarregadas = true;
-        renderRotas();
+            const primeira = !rotasCarregadas;
+            rotasCarregadas = true;
+            if (primeira || !document.getElementById('rotasLista')) renderRotas();
+            else {
+                const info = document.getElementById('rotasAtualizadoInfo');
+                if (info && rotasAtualizadoEm) info.innerHTML = `<i class="fas fa-satellite-dish"></i> Atualizado da Plataforma Logística em ${new Date(rotasAtualizadoEm).toLocaleString('pt-BR')} · sincronização automática a cada 30 minutos`;
+                renderRotasLista();
+            }
+        }, (e) => { console.error(e); rotasCarregadas = true; renderRotas(); });
     }
-    window.atualizarRotas = carregarRotas;
+    window.atualizarRotas = function() { if (rotasCarregadas) renderRotas(); else carregarRotas(); };
     window.setPeriodoRotas = function(periodo) { rotasPeriodo = periodo; renderRotas(); };
     window.buscarRotas = function(valor) { rotasBusca = valor; renderRotasLista(); };
 
@@ -679,7 +685,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
                     <input type="text" class="config-field" style="flex:1;min-width:180px;" placeholder="Filtrar por cidade, motorista, rota ou status" value="${escapeHtml(rotasBusca)}" oninput="window.buscarRotas(this.value)">
                     <button class="filter-btn" onclick="window.atualizarRotas()"><i class="fas fa-rotate"></i> ATUALIZAR</button>
                 </div>
-                <p style="color:#64748b;font-size:.8rem;margin-bottom:14px;"><i class="fas fa-satellite-dish"></i> ${atualizado}</p>
+                <p id="rotasAtualizadoInfo" style="color:#64748b;font-size:.8rem;margin-bottom:14px;"><i class="fas fa-satellite-dish"></i> ${atualizado}</p>
                 <div id="rotasLista"></div>
             </div>`;
         renderRotasLista();
@@ -734,7 +740,9 @@ import { carregarBaseProdutos } from "../js/produtos.js";
             const percRota = r.total ? Math.round((Number(r.entregues) || 0) / r.total * 100) : 0;
             const chaveR = 'rota-' + (r.id || r.cidade);
             const abertaR = rotasAbertas.has(chaveR);
-            html += `<div class="rota-item rota-card-clicavel" onclick="window.toggleRotaCard('${chaveR}')">
+            const statusR = (r.status || '').toUpperCase();
+            const classeRota = statusR.includes('COM SUCESSO') ? 'rota-sucesso' : (statusR.includes('PEND') || statusR.includes('FALHA') || r.falhas > 0 && statusR.includes('CONCLU')) ? 'rota-falha-card' : '';
+            html += `<div class="rota-item rota-card-clicavel ${classeRota}" onclick="window.toggleRotaCard('${chaveR}')">
                 <div style="flex:1;min-width:220px;">
                     <span class="rota-cidade">${escapeHtml(r.cidade)}</span>
                     <div class="rota-detalhe">${escapeHtml(r.motorista || '')}${r.id ? ` · Rota ${escapeHtml(r.id)}` : ''}</div>
