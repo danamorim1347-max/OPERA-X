@@ -578,6 +578,13 @@ import { carregarBaseProdutos } from "../js/produtos.js";
     let rotasCarregadas = false;
     let rotasPeriodo = 'hoje';
     let rotasBusca = '';
+    const rotasAbertas = new Set();
+    window.toggleRotaCard = function(chave) { rotasAbertas.has(chave) ? rotasAbertas.delete(chave) : rotasAbertas.add(chave); renderRotasLista(); };
+    function detalhePedidosHtml(titulo, itens, cor) {
+        if (!itens || !itens.length) return '';
+        return `<div style="margin-top:10px;"><div style="font-weight:800;color:${cor};font-size:.82rem;">${titulo} (${itens.length})</div>` +
+            itens.map(i => `<div class="rota-pedido"><span><b>${escapeHtml(i.cliente || 'Cliente')}</b>${i.bairro ? ` · ${escapeHtml(i.bairro)}` : ''}</span><span class="rota-detalhe">${escapeHtml(i.pedido || '')}${i.status ? ` · ${escapeHtml(i.status)}` : ''}</span></div>`).join('') + `</div>`;
+    }
 
     window.setAbaOperacao = async function(aba) {
         abaOperacaoAtual = aba;
@@ -701,17 +708,25 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         html += `<div class="rota-dia">Motoristas de hoje</div><div class="rotas-motoristas">` +
             Object.entries(porMotorista).map(([nome, m]) => {
                 const percM = m.total ? Math.round(m.entregues / m.total * 100) : 0;
-                return `<div class="metric-card" style="border-left-color:#4f46e5;">
+                const chaveM = 'motorista-' + nome;
+                const abertaM = rotasAbertas.has(chaveM);
+                const faltamM = rotas.filter(r => (r.motorista || 'Sem motorista').trim() === nome).flatMap(r => (r.faltamDetalhe || []).map(i => ({ ...i, cliente: `${i.cliente || 'Cliente'} (${r.cidade})` })));
+                const falhasM = rotas.filter(r => (r.motorista || 'Sem motorista').trim() === nome).flatMap(r => (r.falhasDetalhe || []).map(i => ({ ...i, cliente: `${i.cliente || 'Cliente'} (${r.cidade})` })));
+                return `<div class="metric-card rota-card-clicavel" style="border-left-color:#4f46e5;" onclick="window.toggleRotaCard('${chaveM.replace(/'/g, "\\'")}')">
                     <div class="metric-label">${escapeHtml(nome)}</div>
                     <div class="metric-value">${percM}%</div>
                     <div class="rota-detalhe">${m.rotas} rota(s) · ${escapeHtml(m.cidades.join(', '))}</div>
                     <div class="rota-detalhe"><b>${m.entregues}/${m.total}</b> entregues · faltam <b>${m.faltam}</b>${m.falhas ? ` · <span class="rota-falha">${m.falhas} falha(s)</span>` : ''}</div>
                     <div class="progress-bar" style="margin-top:8px;"><div class="progress-fill" style="width:${percM}%;background:#16a34a;"></div></div>
+                    <div class="rota-detalhe" style="margin-top:6px;">${abertaM ? '▲ fechar' : '▼ ver quem falta e as falhas'}</div>
+                    ${abertaM ? (detalhePedidosHtml('Faltam', faltamM, '#b45309') + detalhePedidosHtml('Falhas', falhasM, '#b91c1c') || '<div class="rota-detalhe" style="margin-top:8px;">Sem detalhe nesta sincronização</div>') : ''}
                 </div>`;
             }).join('') + `</div><div class="rota-dia">Rotas de hoje</div>`;
         for (const r of rotas) {
             const percRota = r.total ? Math.round((Number(r.entregues) || 0) / r.total * 100) : 0;
-            html += `<div class="rota-item">
+            const chaveR = 'rota-' + (r.id || r.cidade);
+            const abertaR = rotasAbertas.has(chaveR);
+            html += `<div class="rota-item rota-card-clicavel" onclick="window.toggleRotaCard('${chaveR}')">
                 <div style="flex:1;min-width:220px;">
                     <span class="rota-cidade">${escapeHtml(r.cidade)}</span>
                     <div class="rota-detalhe">${escapeHtml(r.motorista || '')}${r.id ? ` · Rota ${escapeHtml(r.id)}` : ''}</div>
@@ -722,7 +737,9 @@ import { carregarBaseProdutos } from "../js/produtos.js";
                     ${Number(r.entregues) || 0}/${Number(r.total) || 0} entregues (${percRota}%)
                     <div style="color:#b45309;">Faltam ${Number(r.faltam) || 0}</div>
                     ${r.falhas ? `<div class="rota-falha">${r.falhas} falha(s)</div>` : ''}
+                    <div class="rota-detalhe">${abertaR ? '▲ fechar' : '▼ ver quem falta e as falhas'}</div>
                 </div>
+                ${abertaR ? `<div style="flex-basis:100%;">${detalhePedidosHtml('Faltam', r.faltamDetalhe, '#b45309')}${detalhePedidosHtml('Falhas', r.falhasDetalhe, '#b91c1c')}${!(r.faltamDetalhe || []).length && !(r.falhasDetalhe || []).length ? '<div class="rota-detalhe" style="margin-top:8px;">Sem detalhe nesta sincronização</div>' : ''}</div>` : ''}
             </div>`;
         }
         lista.innerHTML = html;
