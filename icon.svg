@@ -8,13 +8,14 @@
   <rect width="512" height="512" rx="96" fill="url(#g)"/>
   <path d="M256 92 L448 208 L448 420 L64 420 L64 208 Z" fill="#e0e7ff"/>
   <path d="M256 92 L448 208 L404 208 L256 122 L108 208 L64 208 Z" fill="#67e8f9"/>
-  <rect x="146" y="238" width="220" height="182" rx="10" fill="#312e81"/>
+  <rect x="116" y="228" width="280" height="192" rx="10" fill="#312e81"/>
   <g stroke="#4f46e5" stroke-width="7">
-    <line x1="146" y1="282" x2="366" y2="282"/>
-    <line x1="146" y1="326" x2="366" y2="326"/>
-    <line x1="146" y1="370" x2="366" y2="370"/>
+    <line x1="116" y1="276" x2="396" y2="276"/>
+    <line x1="116" y1="324" x2="396" y2="324"/>
+    <line x1="116" y1="372" x2="396" y2="372"/>
   </g>
-  <text x="256" y="352" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="900" letter-spacing="-4"><tspan fill="#ffffff">O</tspan><tspan fill="#f59e0b">X</tspan></text>
+  <circle cx="212" cy="324" r="58" fill="none" stroke="#ffffff" stroke-width="36"/>
+  <g stroke="#f59e0b" stroke-width="36" stroke-linecap="round"><path d="M268 272 L356 376"/><path d="M356 272 L268 376"/></g>
   <rect x="84" y="372" width="44" height="44" rx="6" fill="#f59e0b"/>
   <rect x="384" y="372" width="44" height="44" rx="6" fill="#0891b2"/>
 </svg>
