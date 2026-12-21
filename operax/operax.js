@@ -1208,7 +1208,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
                     <label>Romaneios em PDF (pode subir vários de uma vez)</label>
                     <input type="file" id="pedidosPdfInput" accept=".pdf,application/pdf" multiple onchange="window.processarPdfsPedidos(this)">
                     <p style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 6px;">
-                        <i class="fas fa-info-circle"></i> Suba de novo para juntar mais rotas na mesma lista. Pedidos do mesmo cliente ficam um depois do outro.
+                        <i class="fas fa-info-circle"></i> Suba de novo para juntar mais rotas na mesma lista. Pedidos do mesmo cliente ficam um depois do outro. Nada é salvo no banco de dados — fica só nesta tela.
                     </p>
                 </div>
                 <div class="pedidos-filtros">
