@@ -725,8 +725,8 @@ import { carregarBaseProdutos } from "../js/produtos.js";
                     <div class="rota-detalhe">${m.rotas} rota(s) · ${escapeHtml(m.cidades.join(', '))}</div>
                     <div class="rota-detalhe"><b>${m.entregues}/${m.total}</b> entregues · faltam <b>${m.faltam}</b>${m.falhas ? ` · <span class="rota-falha">${m.falhas} falha(s)</span>` : ''}</div>
                     <div class="progress-bar" style="margin-top:8px;"><div class="progress-fill" style="width:${percM}%;background:#16a34a;"></div></div>
-                    <div class="rota-detalhe" style="margin-top:6px;">${abertaM ? '▲ fechar' : '▼ ver quem falta e as falhas'}</div>
-                    ${abertaM ? (detalhePedidosHtml('Faltam', faltamM, '#b45309') + detalhePedidosHtml('Falhas', falhasM, '#b91c1c') || '<div class="rota-detalhe" style="margin-top:8px;">Sem detalhe nesta sincronização</div>') : ''}
+                    <div class="rota-detalhe" style="margin-top:6px;">${abertaM ? '▲ fechar' : '▼ ver as falhas'}</div>
+                    ${abertaM ? (detalhePedidosHtml('Falhas', falhasM, '#b91c1c') || '<div class="rota-detalhe" style="margin-top:8px;">Sem falhas 🎉</div>') : ''}
                 </div>`;
             }).join('') + `</div><div class="rota-dia">Rotas de hoje</div>`;
         for (const r of rotas) {
@@ -744,9 +744,9 @@ import { carregarBaseProdutos } from "../js/produtos.js";
                     ${Number(r.entregues) || 0}/${Number(r.total) || 0} entregues (${percRota}%)
                     <div style="color:#b45309;">Faltam ${Number(r.faltam) || 0}</div>
                     ${r.falhas ? `<div class="rota-falha">${r.falhas} falha(s)</div>` : ''}
-                    <div class="rota-detalhe">${abertaR ? '▲ fechar' : '▼ ver quem falta e as falhas'}</div>
+                    <div class="rota-detalhe">${abertaR ? '▲ fechar' : '▼ ver as falhas'}</div>
                 </div>
-                ${abertaR ? `<div style="flex-basis:100%;">${detalhePedidosHtml('Faltam', r.faltamDetalhe, '#b45309')}${detalhePedidosHtml('Falhas', r.falhasDetalhe, '#b91c1c')}${!(r.faltamDetalhe || []).length && !(r.falhasDetalhe || []).length ? '<div class="rota-detalhe" style="margin-top:8px;">Sem detalhe nesta sincronização</div>' : ''}</div>` : ''}
+                ${abertaR ? `<div style="flex-basis:100%;">${detalhePedidosHtml('Falhas', r.falhasDetalhe, '#b91c1c')}${!(r.falhasDetalhe || []).length ? '<div class="rota-detalhe" style="margin-top:8px;">Sem falhas 🎉</div>' : ''}</div>` : ''}
             </div>`;
         }
         html += '</div>';
