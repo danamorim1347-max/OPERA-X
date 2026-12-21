@@ -571,6 +571,238 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         return { ranking, totalPedidos, totalItens, totalTempo, mediaEquipe };
     }
     
+    // ABA ACOMPANHAMENTO DE ROTAS
+    let abaOperacaoAtual = 'operacao';
+    let rotasConfig = { sheetId: '', aba: 'ROTAS' };
+    let rotasDados = [];
+    let rotasCarregadas = false;
+    let rotasPeriodo = 'semana';
+    let rotasBusca = '';
+
+    window.setAbaOperacao = async function(aba) {
+        abaOperacaoAtual = aba;
+        document.getElementById('abaOperacao').classList.toggle('active', aba === 'operacao');
+        document.getElementById('abaRotas').classList.toggle('active', aba === 'rotas');
+        document.getElementById('mainContent').style.display = aba === 'operacao' ? '' : 'none';
+        document.getElementById('rotasContent').style.display = aba === 'rotas' ? '' : 'none';
+        if (aba === 'rotas' && !rotasCarregadas) {
+            await carregarConfigRotas();
+            if (rotasConfig.sheetId) await carregarRotas();
+            else renderRotas();
+        }
+    };
+
+    async function carregarConfigRotas() {
+        try {
+            const snap = await get(ref(db, `config_planilhas/${cpIdAtualLocal}/rotas`));
+            const data = snap.val();
+            if (data && data.sheetId) rotasConfig = { sheetId: data.sheetId, aba: data.aba || 'ROTAS' };
+        } catch (e) { console.error(e); }
+    }
+
+    window.salvarConfigRotas = async function() {
+        const sheetId = extrairSheetId(document.getElementById('rotasSheetInput').value);
+        const aba = document.getElementById('rotasAbaInput').value.trim() || 'ROTAS';
+        if (!sheetId) { notificar('Cole o link da planilha de rotas primeiro!', true); return; }
+        rotasConfig = { sheetId, aba };
+        await set(ref(db, `config_planilhas/${cpIdAtualLocal}/rotas`), rotasConfig);
+        await carregarRotas();
+    };
+
+    async function buscarCsvPlanilha(sheetIdBruto, abaNome) {
+        const sheetId = extrairSheetId(sheetIdBruto);
+        if (!sheetId) return '';
+        if (sheetId.startsWith('2PACX-')) {
+            const base = `https://docs.google.com/spreadsheets/d/e/${sheetId}`;
+            let gid = null;
+            try {
+                const respHtml = await fetch(`${base}/pubhtml`);
+                if (respHtml.ok) {
+                    const html = await respHtml.text();
+                    const botoes = [...html.matchAll(/gid=(\d+)[^>]*>([^<]+)</g)];
+                    const alvo = (abaNome || '').trim().toUpperCase();
+                    const achado = botoes.find(b => b[2].trim().toUpperCase() === alvo) ||
+                                   botoes.find(b => b[2].trim().toUpperCase().includes(alvo));
+                    if (achado) gid = achado[1];
+                }
+            } catch (e) { console.error(e); }
+            const urls = gid ? [`${base}/pub?gid=${gid}&single=true&output=csv`] : [`${base}/pub?output=csv`];
+            for (const url of urls) {
+                try {
+                    const r = await fetch(url);
+                    if (r.ok) { const t = await r.text(); if (!t.trim().startsWith('<')) return t; }
+                } catch (e) { console.error(e); }
+            }
+            return '';
+        }
+        const urls = [
+            `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(abaNome || 'ROTAS')}`,
+            `https://docs.google.com/spreadsheets/d/${sheetId}/pub?output=csv`
+        ];
+        for (const url of urls) {
+            try {
+                const r = await fetch(url);
+                if (r.ok) { const t = await r.text(); if (!t.trim().startsWith('<')) return t; }
+            } catch (e) { console.error(e); }
+        }
+        return '';
+    }
+
+    function parseCsvRotas(csvText) {
+        const linhas = csvText.split(/\r?\n/).filter(l => l.trim());
+        if (linhas.length < 2) return [];
+        const delimitador = linhas[0].includes(';') && !linhas[0].includes('","') ? ';' : ',';
+        let col = null;
+        const rotas = [];
+        let ultimaData = null;
+        for (const linha of linhas) {
+            const colunas = dividirLinhaCSV(linha, delimitador);
+            const cab = colunas.map(c => c.toUpperCase().trim());
+            if (cab.some(c => c === 'CIDADE') && cab.some(c => c.includes('PACOTE'))) {
+                const idx = (termos, padrao) => { const i = cab.findIndex(c => termos.some(t => c.includes(t))); return i >= 0 ? i : padrao; };
+                col = {
+                    data: idx(['DATA'], 0), id: idx(['ID ROTA', 'ROTA'], 2), motorista: idx(['MOTORISTA'], 3),
+                    cidade: idx(['CIDADE'], 4), pacotes: idx(['PACOTE'], 5), paradas: idx(['PARADA'], 6),
+                    naoEntregues: idx(['NÃO ENTREGUE', 'NAO ENTREGUE'], 7), status: idx(['STATUS'], 8)
+                };
+                continue;
+            }
+            if (!col) continue;
+            const cidade = (colunas[col.cidade] || '').trim();
+            const id = (colunas[col.id] || '').trim();
+            if (!cidade || cidade.toUpperCase() === 'CIDADE' || cidade.toUpperCase().includes('SEMANA')) continue;
+            const dataLinha = parseDataPlanilha(colunas[col.data]);
+            if (dataLinha) ultimaData = dataLinha;
+            rotas.push({
+                data: dataLinha || ultimaData, id, cidade,
+                motorista: (colunas[col.motorista] || '').trim(),
+                pacotes: parseNumeroPlanilha(colunas[col.pacotes]),
+                paradas: parseNumeroPlanilha(colunas[col.paradas]),
+                naoEntregues: parseNumeroPlanilha(colunas[col.naoEntregues]),
+                status: (colunas[col.status] || '').trim().toUpperCase()
+            });
+        }
+        return rotas.filter(r => r.data && (r.pacotes > 0 || r.id));
+    }
+
+    async function carregarRotas() {
+        const container = document.getElementById('rotasContent');
+        container.innerHTML = '<div class="empty-state"><i class="fas fa-route"></i><p>Lendo a planilha de rotas...</p></div>';
+        const csv = await buscarCsvPlanilha(rotasConfig.sheetId, rotasConfig.aba);
+        rotasDados = csv ? parseCsvRotas(csv) : [];
+        rotasCarregadas = true;
+        if (!rotasDados.length) notificar('Nenhuma rota encontrada. Confere o link e a aba da planilha.', true);
+        renderRotas();
+    }
+    window.atualizarRotas = carregarRotas;
+
+    window.setPeriodoRotas = function(periodo) { rotasPeriodo = periodo; renderRotas(); };
+    window.buscarRotas = function(valor) { rotasBusca = valor; renderRotasLista(); };
+
+    function rotasFiltradas() {
+        const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+        const amanha = new Date(hoje); amanha.setDate(hoje.getDate() + 1);
+        const busca = rotasBusca.toUpperCase().trim();
+        return rotasDados
+            .filter(r => {
+                const d = new Date(r.data); d.setHours(0, 0, 0, 0);
+                if (rotasPeriodo === 'hoje') return d.getTime() === hoje.getTime();
+                if (rotasPeriodo === 'amanha') return d.getTime() === amanha.getTime();
+                if (rotasPeriodo === 'aberto') return !r.status.startsWith('FINALIZADA') && !r.status.startsWith('FECHADA');
+                const fim = new Date(hoje); fim.setDate(hoje.getDate() + 6);
+                return d >= hoje && d <= fim;
+            })
+            .filter(r => !busca || `${r.cidade} ${r.motorista} ${r.id} ${r.status}`.toUpperCase().includes(busca))
+            .sort((a, b) => a.data - b.data || a.cidade.localeCompare(b.cidade));
+    }
+
+    function corStatusRota(status) {
+        if (status.includes('COM FALHA')) return 'background:#fee2e2;color:#b91c1c;';
+        if (status.startsWith('FINALIZADA')) return 'background:#dcfce7;color:#15803d;';
+        if (status.includes('TRÂNSITO') || status.includes('TRANSITO')) return 'background:#ede9fe;color:#6d28d9;';
+        if (status.includes('AGUARDANDO')) return 'background:#fce7f3;color:#be185d;';
+        if (status.includes('EXECUÇÃO') || status.includes('EXECUCAO')) return 'background:#fef9c3;color:#a16207;';
+        if (status.startsWith('FECHADA')) return 'background:#e2e8f0;color:#475569;';
+        return 'background:#e0e7ff;color:#3730a3;';
+    }
+
+    function renderRotas() {
+        const container = document.getElementById('rotasContent');
+        if (!container) return;
+        if (!rotasConfig.sheetId) {
+            container.innerHTML = `
+                <div class="card" style="padding:24px;">
+                    <div class="card-header" style="padding:0 0 12px;"><i class="fas fa-route mr-1"></i> ACOMPANHAMENTO DE ROTAS</div>
+                    <p style="color:#64748b;margin-bottom:16px;">Cole o link da sua planilha de rotas uma vez. O acompanhamento lê a aba e mostra status, pacotes, paradas e não entregues, sem alterar nada na planilha.</p>
+                    <label class="config-label">LINK OU ID DA PLANILHA DE ROTAS</label>
+                    <input type="text" id="rotasSheetInput" class="config-field" placeholder="Cole o link da planilha de rotas">
+                    <label class="config-label" style="margin-top:12px;">NOME DA ABA</label>
+                    <input type="text" id="rotasAbaInput" class="config-field" value="ROTAS">
+                    <button class="btn-primary" onclick="window.salvarConfigRotas()"><i class="fas fa-save mr-2"></i> SALVAR E CARREGAR</button>
+                </div>`;
+            return;
+        }
+        const periodos = [['hoje', 'HOJE'], ['amanha', 'AMANHÃ'], ['semana', 'PRÓXIMOS 7 DIAS'], ['aberto', 'EM ABERTO']];
+        container.innerHTML = `
+            <div class="card" style="padding:20px;">
+                <div class="rotas-toolbar">
+                    ${periodos.map(([v, rotulo]) => `<button class="filter-btn ${rotasPeriodo === v ? 'active' : ''}" onclick="window.setPeriodoRotas('${v}')">${rotulo}</button>`).join('')}
+                    <input type="text" class="config-field" style="flex:1;min-width:180px;" placeholder="Filtrar por cidade, motorista, rota ou status" value="${escapeHtml(rotasBusca)}" oninput="window.buscarRotas(this.value)">
+                    <button class="filter-btn" onclick="window.atualizarRotas()"><i class="fas fa-rotate"></i> ATUALIZAR</button>
+                </div>
+                <div id="rotasLista"></div>
+            </div>`;
+        renderRotasLista();
+    }
+
+    function renderRotasLista() {
+        const lista = document.getElementById('rotasLista');
+        if (!lista) return;
+        const rotas = rotasFiltradas();
+        if (!rotas.length) {
+            lista.innerHTML = '<div class="empty-state"><i class="fas fa-route"></i><p>Nenhuma rota nesse período</p></div>';
+            return;
+        }
+        const pacotes = rotas.reduce((s, r) => s + r.pacotes, 0);
+        const paradas = rotas.reduce((s, r) => s + r.paradas, 0);
+        const naoEntregues = rotas.reduce((s, r) => s + r.naoEntregues, 0);
+        const finalizadas = rotas.filter(r => r.status.startsWith('FINALIZADA'));
+        const pacotesFinalizadas = finalizadas.reduce((s, r) => s + r.pacotes, 0);
+        const falhaFinalizadas = finalizadas.reduce((s, r) => s + r.naoEntregues, 0);
+        const taxa = pacotesFinalizadas ? (falhaFinalizadas / pacotesFinalizadas * 100).toFixed(1).replace('.', ',') + '%' : '—';
+        const cartoes = [
+            ['ROTAS', rotas.length, '#4f46e5'], ['PACOTES', pacotes, '#0891b2'], ['PARADAS', paradas, '#7c3aed'],
+            ['NÃO ENTREGUES', naoEntregues, '#dc2626'], ['FINALIZADAS', `${finalizadas.length}/${rotas.length}`, '#16a34a'], ['TAXA DE FALHA', taxa, '#f59e0b']
+        ];
+        let html = `<div class="rotas-resumo">${cartoes.map(([rotulo, valor, cor]) =>
+            `<div class="metric-card" style="border-left-color:${cor};"><div class="metric-label">${rotulo}</div><div class="metric-value">${valor}</div></div>`).join('')}</div>`;
+        const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+        const amanha = new Date(hoje); amanha.setDate(hoje.getDate() + 1);
+        let diaAtual = '';
+        for (const r of rotas) {
+            const chave = r.data.toDateString();
+            if (chave !== diaAtual) {
+                diaAtual = chave;
+                const d = new Date(r.data); d.setHours(0, 0, 0, 0);
+                const rotulo = d.getTime() === hoje.getTime() ? 'Hoje' : d.getTime() === amanha.getTime() ? 'Amanhã' :
+                    r.data.toLocaleDateString('pt-BR', { weekday: 'long' });
+                html += `<div class="rota-dia">${rotulo} · ${r.data.toLocaleDateString('pt-BR')}</div>`;
+            }
+            html += `<div class="rota-item">
+                <div>
+                    <span class="rota-cidade">${escapeHtml(r.cidade)}</span>
+                    <div class="rota-detalhe">${escapeHtml(r.motorista)}${r.id ? ` · Rota ${escapeHtml(r.id)}` : ''}</div>
+                    ${r.status ? `<span class="rota-status" style="${corStatusRota(r.status)}">${escapeHtml(r.status)}</span>` : ''}
+                </div>
+                <div class="rota-numeros">
+                    ${r.pacotes} pacotes · ${r.paradas} paradas
+                    ${r.naoEntregues ? `<div class="rota-falha">${r.naoEntregues} não entregue(s)</div>` : ''}
+                </div>
+            </div>`;
+        }
+        lista.innerHTML = html;
+    }
+
     function atualizarUI() {
         const mainContent = document.getElementById('mainContent');
         

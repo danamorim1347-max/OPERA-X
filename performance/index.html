@@ -68,7 +68,13 @@
         </div>
     </div>
 
+    <div class="operacao-abas">
+        <button class="operacao-aba active" id="abaOperacao" onclick="window.setAbaOperacao('operacao')"><i class="fas fa-chart-line"></i> Operação</button>
+        <button class="operacao-aba" id="abaRotas" onclick="window.setAbaOperacao('rotas')"><i class="fas fa-route"></i> Acompanhamento de rotas</button>
+    </div>
+
     <div id="mainContent"></div>
+    <div id="rotasContent" style="display: none;"></div>
 
     <footer class="text-center text-[8px] text-slate-500 py-1">OPERA X — sistema em desenvolvimento · Desenvolvido por Dan Amorim</footer>
 </div>
