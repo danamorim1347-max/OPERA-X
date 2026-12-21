@@ -597,6 +597,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         document.getElementById('abaOperacao').classList.toggle('active', aba === 'operacao');
         document.getElementById('abaRotas').classList.toggle('active', aba === 'rotas');
         document.getElementById('mainContent').style.display = aba === 'operacao' ? '' : 'none';
+        const filtros = document.getElementById('filtrosOperacao'); if (filtros) filtros.style.display = aba === 'operacao' ? '' : 'none';
         document.getElementById('rotasContent').style.display = aba === 'rotas' ? '' : 'none';
         if (aba === 'rotas' && !rotasCarregadas) await carregarRotas();
     };
