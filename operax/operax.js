@@ -1330,13 +1330,8 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
     window.copiarPedidosSelecionados = async () => {
         const selecionados = pedidosParaExportar();
         if (!selecionados.length) return;
-        let texto = '', clienteAtual = null;
-        for (const p of selecionados) {
-            const chave = normalizarTextoPedido(p.nome);
-            if (chave !== clienteAtual) { clienteAtual = chave; texto += `\n${p.nome}\n`; }
-            texto += `  Pedido ${p.pedido} · NF ${p.nf} · Rota ${p.rota} · ${[p.bairro, p.cidade].filter(Boolean).join(' · ')} · ${p.endereco}\n`;
-        }
-        await navigator.clipboard.writeText(texto.trim());
+        // Só os números dos pedidos, separados por ; (formato de colar no VD+)
+        await navigator.clipboard.writeText(selecionados.map(p => p.pedido).join(';'));
         mostrarToast(`${selecionados.length} pedido(s) copiado(s)!`, 'success');
     };
 
