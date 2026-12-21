@@ -703,6 +703,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
             `<div class="metric-card" style="border-left-color:${cor};"><div class="metric-label">${rotulo}</div><div class="metric-value">${valor}</div></div>`).join('')}</div>`;
         // Dash por motorista (rotas do dia)
         const porMotorista = {};
+        html += '<div class="rotas-grade">';
         for (const r of rotas) {
             const nome = (r.motorista || 'Sem motorista').trim();
             if (!porMotorista[nome]) porMotorista[nome] = { rotas: 0, cidades: [], total: 0, entregues: 0, faltam: 0, falhas: 0 };
@@ -748,6 +749,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
                 ${abertaR ? `<div style="flex-basis:100%;">${detalhePedidosHtml('Faltam', r.faltamDetalhe, '#b45309')}${detalhePedidosHtml('Falhas', r.falhasDetalhe, '#b91c1c')}${!(r.faltamDetalhe || []).length && !(r.falhasDetalhe || []).length ? '<div class="rota-detalhe" style="margin-top:8px;">Sem detalhe nesta sincronização</div>' : ''}</div>` : ''}
             </div>`;
         }
+        html += '</div>';
         lista.innerHTML = html;
     }
 
