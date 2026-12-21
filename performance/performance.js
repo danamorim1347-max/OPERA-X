@@ -734,7 +734,9 @@ import { carregarBaseProdutos } from "../js/produtos.js";
             const percRota = r.total ? Math.round((Number(r.entregues) || 0) / r.total * 100) : 0;
             const chaveR = 'rota-' + (r.id || r.cidade);
             const abertaR = rotasAbertas.has(chaveR);
-            html += `<div class="rota-item rota-card-clicavel" onclick="window.toggleRotaCard('${chaveR}')">
+            const statusR = (r.status || '').toUpperCase();
+            const classeRota = statusR.includes('COM SUCESSO') ? 'rota-sucesso' : (statusR.includes('PEND') || statusR.includes('FALHA') || r.falhas > 0 && statusR.includes('CONCLU')) ? 'rota-falha-card' : '';
+            html += `<div class="rota-item rota-card-clicavel ${classeRota}" onclick="window.toggleRotaCard('${chaveR}')">
                 <div style="flex:1;min-width:220px;">
                     <span class="rota-cidade">${escapeHtml(r.cidade)}</span>
                     <div class="rota-detalhe">${escapeHtml(r.motorista || '')}${r.id ? ` · Rota ${escapeHtml(r.id)}` : ''}</div>
