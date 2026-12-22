@@ -3,7 +3,7 @@
 // Gere uma chave nova e avalie migrar as fotos para o Firebase Storage.
 const IMGBB_API_KEY = '';
     import { initializeApp } from "firebase/app";
-    import { getDatabase, ref, get, set, onValue, update } from "firebase/database";
+    import { getDatabase, ref, get, set, onValue, update, push } from "firebase/database";
     import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
 import { firebaseConfig } from "../js/firebase-config.js";
 import { carregarBaseProdutos } from "../js/produtos.js";
@@ -614,6 +614,10 @@ import { carregarBaseProdutos } from "../js/produtos.js";
                 const diaHist = (dados.rotas[0]?.data || '').split('/').reverse().join('-');
                 if (/^\d{4}-\d{2}-\d{2}$/.test(diaHist)) {
                     await set(ref(db, `cps/${cpIdAtualLocal}/rotas_historico/${diaHist}`), dados);
+                    for (const r of dados.rotas) {
+                        await push(ref(db, `cps/${cpIdAtualLocal}/rotas_rastreio/${diaHist}/${r.id}`),
+                            { t: dados.atualizadoEm || new Date().toISOString(), entregues: r.entregues || 0, faltam: r.faltam || 0, falhas: r.falhas || 0, total: r.total || 0, motorista: r.motorista || '', cidade: r.cidade || '' });
+                    }
                 }
                 notificar(`✅ Rotas sincronizadas: ${dados.rotas.length} rota(s)`);
             }
@@ -740,6 +744,50 @@ import { carregarBaseProdutos } from "../js/produtos.js";
             ${resumoDia}`;
     }
 
+
+    async function renderRastreio(rotas) {
+        const box = document.getElementById('rastreioMotoristas');
+        if (!box) return;
+        const hoje = new Date().toISOString().slice(0,10);
+        let rastreio = {};
+        try { const snap = await get(ref(db, `cps/${cpIdAtualLocal}/rotas_rastreio/${hoje}`)); rastreio = snap.val() || {}; } catch (e) { console.error(e); }
+        const porMotorista = {};
+        for (const r of rotas) {
+            const nome = (r.motorista || 'Sem motorista').trim();
+            porMotorista[nome] = porMotorista[nome] || { faltam: 0, pontos: [] };
+            porMotorista[nome].faltam += Number(r.faltam) || 0;
+            const pontos = Object.values(rastreio[r.id] || {}).sort((a,b) => a.t.localeCompare(b.t));
+            pontos.forEach(p => porMotorista[nome].pontos.push(p));
+        }
+        const agora = Date.now();
+        box.innerHTML = Object.entries(porMotorista).map(([nome, m]) => {
+            const pontos = m.pontos.sort((a,b) => a.t.localeCompare(b.t));
+            // ritmo: entregas na ultima hora (soma dos aumentos entre retratos)
+            let entregasHora = 0, ultimaEntrega = null;
+            for (let i = 1; i < pontos.length; i++) {
+                const dif = (pontos[i].entregues || 0) - (pontos[i-1].entregues || 0);
+                if (dif > 0) {
+                    ultimaEntrega = pontos[i].t;
+                    if (agora - new Date(pontos[i].t).getTime() <= 3600000) entregasHora += dif;
+                }
+            }
+            const ritmo = entregasHora; // entregas/hora na ultima hora
+            let previsao = '—';
+            if (m.faltam === 0) previsao = 'concluído 🎉';
+            else if (ritmo > 0) {
+                const fim = new Date(agora + (m.faltam / ritmo) * 3600000);
+                previsao = fim.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            }
+            const paradoMin = ultimaEntrega ? Math.round((agora - new Date(ultimaEntrega).getTime()) / 60000) : null;
+            const alerta = (m.faltam > 0 && paradoMin !== null && paradoMin >= 45)
+                ? `<span style="color:#dc2626;font-weight:700;">⚠️ sem entregar há ${paradoMin} min</span>` : '';
+            return `<div class="rota-item" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <strong>${escapeHtml(nome)}</strong>
+                <span>ritmo <strong>${ritmo}/h</strong> · faltam ${m.faltam} · previsão de término <strong>${previsao}</strong>${ultimaEntrega ? ` · última entrega ${new Date(ultimaEntrega).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}` : ''} ${alerta}</span>
+            </div>`;
+        }).join('') || '<p style="color:#64748b;font-size:.85rem;">Rastreio começa a partir da próxima sincronização.</p>';
+    }
+
     function renderRotasLista() {
         const lista = document.getElementById('rotasLista');
         if (!lista) return;
@@ -757,6 +805,8 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         ];
         let html = `<div class="rotas-resumo">${cartoes.map(([rotulo, valor, cor]) =>
             `<div class="metric-card" style="border-left-color:${cor};"><div class="metric-label">${rotulo}</div><div class="metric-value">${valor}</div></div>`).join('')}</div>`;
+        html += `<div class="rota-dia">Rastreio por motorista (ritmo das entregas)</div><div id="rastreioMotoristas"><p style="color:#64748b;font-size:.85rem;">Calculando ritmo...</p></div>`;
+        setTimeout(() => renderRastreio(rotas), 0);
         // Dash por motorista (rotas do dia)
         const porMotorista = {};
         for (const r of rotas) {
