@@ -603,7 +603,11 @@ import { carregarBaseProdutos } from "../js/produtos.js";
     };
 
     // Recebe a sincronização feita pela Ferramenta a partir da Plataforma Logística
+    let importandoRotas = false;
     async function importarSincronizacaoRotas() {
+        if (importandoRotas) return;
+        if (!location.hash.startsWith('#sincronizar-rotas=')) return;
+        importandoRotas = true;
         const marcador = '#sincronizar-rotas=';
         if (!location.hash.startsWith(marcador)) return;
         try {
@@ -631,6 +635,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
             notificar('❌ Falha ao importar a sincronização das rotas', true);
         }
         history.replaceState(null, '', location.pathname + location.search);
+        importandoRotas = false;
     }
 
     let rotasOuvindo = false;
@@ -1138,11 +1143,11 @@ import { carregarBaseProdutos } from "../js/produtos.js";
     onAuthStateChanged(auth, async (user) => {
         if (!user) { window.location.href = '../index.html'; return; }
         
-        cpIdAtualLocal = sessionStorage.getItem('cpId');
+        cpIdAtualLocal = sessionStorage.getItem('cpId') || '44_TESTS';
         cpNomeAtualLocal = sessionStorage.getItem('cpNome');
         userRoleAtualLocal = sessionStorage.getItem('userRole');
         
-        if (!cpIdAtualLocal) { window.location.href = '../index.html'; return; }
+        
         
         atualizarRoleDisplayLocal();
         await importarSincronizacaoRotas(); window.addEventListener('hashchange', importarSincronizacaoRotas); let tentImp=0; const vigiaImp=setInterval(()=>{importarSincronizacaoRotas(); if(++tentImp>15) clearInterval(vigiaImp);},2000);
