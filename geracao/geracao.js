@@ -138,7 +138,7 @@ async function carregarRotasData(dataStr) {
         <div class="topo"><strong>${modoRotas === 'conferencia' ? `<label class="chk-rota"><input type="checkbox" class="rota-conf" value="${r.cidade}" data-motorista="${r.motorista || ''}" checked> ${r.cidade} · Rota ${r.id}</label>` : `${r.cidade} · Rota ${r.id}`}</strong><span class="status st-executando">${r.status || ''}</span></div>
         <div>${r.motorista || ''} · ${r.entregues}/${r.total} entregues · faltam ${r.faltam} · ${r.falhas} falha(s)</div>
         <div class="acoes-rota">
-          ${/conclu|finaliz/i.test(r.status || '') ? '' : `<button class="btn-add" onclick="location.hash='adicionar=${encodeURIComponent(r.cidade)}';location.reload()">➕ Adicionar pedidos</button>`}
+          ${!/prepara|processamento|sequenciamento/i.test(r.status || '') ? '' : `<button class="btn-add" onclick="location.hash='adicionar=${encodeURIComponent(r.cidade)}';location.reload()">➕ Adicionar pedidos</button>`}
           <a class="btn-rota" href="https://plataformalogistica.grupoboticario.com.br/rotas/gerenciar-rotas?rota=${r.id}" target="_blank" rel="noopener">Abrir na Plataforma</a>
         </div>
       </div>`;
