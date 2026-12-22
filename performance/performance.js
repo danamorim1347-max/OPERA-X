@@ -610,7 +610,12 @@ import { carregarBaseProdutos } from "../js/produtos.js";
             const json = decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(marcador.length)))));
             const dados = JSON.parse(json);
             if (dados && Array.isArray(dados.rotas)) {
-                await set(ref(db, `cps/${cpIdAtualLocal}/rotas_acompanhamento`), dados);
+                let gravou = false;
+                for (let tent = 0; tent < 3 && !gravou; tent++) {
+                    try { await set(ref(db, `cps/${cpIdAtualLocal}/rotas_acompanhamento`), dados); gravou = true; }
+                    catch (e2) { console.error(e2); await new Promise(r => setTimeout(r, 1500)); }
+                }
+                if (!gravou) throw new Error('acompanhamento');
                 const diaHist = (dados.rotas[0]?.data || '').split('/').reverse().join('-');
                 if (/^\d{4}-\d{2}-\d{2}$/.test(diaHist)) {
                     await set(ref(db, `cps/${cpIdAtualLocal}/rotas_historico/${diaHist}`), dados);
