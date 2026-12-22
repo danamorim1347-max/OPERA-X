@@ -70,8 +70,11 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "./p
         const t = norm(termo); const achados = [];
         try {
             const snap = await get(ref(database, `cps/${cpIdAtual}/rotas_acompanhamento`));
-            ((snap.val()||{}).rotas||[]).filter(r=>norm(r.cidade+' '+r.id+' '+r.motorista).includes(t)).slice(0,5)
-              .forEach(r=>achados.push(`🚚 ${r.cidade} · rota ${r.id} · ${r.motorista||''} · ${r.entregues}/${r.total}`));
+            let todasRotas = ((snap.val()||{}).rotas||[]);
+            for (let i=1;i<=7;i++){ const d=new Date(); d.setDate(d.getDate()+i); const ds=d.toISOString().slice(0,10);
+              const sh=await get(ref(database, `cps/${cpIdAtual}/rotas_historico/${ds}`)); todasRotas=todasRotas.concat(((sh.val()||{}).rotas||[])); }
+            todasRotas.filter(r=>norm(r.cidade+' '+r.id+' '+r.motorista).includes(t)).slice(0,5)
+              .forEach(r=>achados.push(`🚚 ${r.cidade} · rota ${r.id} · ${r.motorista||''} · ${r.data||''} · ${r.entregues}/${r.total}`));
             if (!produtosBuscaCache) produtosBuscaCache = await carregarBaseProdutos(database, cpIdAtual);
             produtosBuscaCache.filter(p=>norm(p.COD+' '+p.NOM).includes(t)).slice(0,5)
               .forEach(p=>achados.push(`📦 ${p.COD} · ${p.NOM} · físico ${p.FIS} · RUA ${p.RUA} Rack ${p.RCK} linha ${p.LIN}`));
