@@ -180,19 +180,29 @@ document.getElementById('btnVoltar').onclick = () => {
     document.getElementById('telaAcoes').style.display = '';
   } else location.href = '../';
 };
+let semeando = false;
+async function processarSemeadura() {
+  if (semeando || !usuario) return;
+  const mSem = location.hash.match(/^#semear-preparacao=(.+)$/);
+  if (!mSem) return;
+  semeando = true;
+  try {
+    const dadosSem = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(mSem[1])))));
+    const dataSem = (dadosSem.rotas?.[0]?.data || '').split('/').reverse().join('-');
+    if (dataSem) await set(ref(db, `cps/${cpId}/rotas_historico/${dataSem}`), dadosSem);
+    history.replaceState(null, '', location.pathname);
+  } catch (e) { console.error(e); }
+  semeando = false;
+}
+
 onAuthStateChanged(auth, async (user) => {
   if (!user) { location.href = '../'; return; }
   usuario = user;
   ouvirPedidos();
-  const mSem = location.hash.match(/^#semear-preparacao=(.+)$/);
-  if (mSem) {
-    try {
-      const dadosSem = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(mSem[1])))));
-      const dataSem = (dadosSem.rotas?.[0]?.data || '').split('/').reverse().join('-');
-      if (dataSem) await set(ref(db, `cps/${cpId}/rotas_historico/${dataSem}`), dadosSem);
-      history.replaceState(null, '', location.pathname);
-    } catch (e) { console.error(e); }
-  }
+  processarSemeadura();
+  window.addEventListener('hashchange', processarSemeadura);
+  let tentativasSem = 0;
+  const vigiaSem = setInterval(() => { processarSemeadura(); if (++tentativasSem > 15) clearInterval(vigiaSem); }, 2000);
   const mAd = location.hash.match(/^#adicionar=([^&]+)(?:&data=(\d{4}-\d{2}-\d{2}))?$/);
   if (mAd) {
     const cidadeAlvo = decodeURIComponent(mAd[1]);
