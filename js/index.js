@@ -3,7 +3,7 @@ import { initializeApp } from "firebase/app";
     import { getDatabase, ref, onValue, update, get, child, set, push, remove } from "firebase/database";
     import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "firebase/auth";
 import { firebaseConfig } from "./firebase-config.js";
-import { produtosDasLinhas, salvarBaseProdutos } from "./produtos.js";
+import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "./produtos.js";
 
     // Firebase configuration
     
@@ -43,6 +43,41 @@ import { produtosDasLinhas, salvarBaseProdutos } from "./produtos.js";
     }
 
 
+
+    let produtosBuscaCache = null;
+    async function carregarCardsInicial() {
+        if (!cpIdAtual) return;
+        try {
+            const snap = await get(ref(database, `cps/${cpIdAtual}/rotas_acompanhamento`));
+            const rotas = (snap.val() || {}).rotas || [];
+            const total = rotas.reduce((s,r)=>s+(r.total||0),0), ent = rotas.reduce((s,r)=>s+(r.entregues||0),0);
+            const falhas = rotas.reduce((s,r)=>s+(r.falhas||0),0), faltam = rotas.reduce((s,r)=>s+(r.faltam||0),0);
+            document.getElementById('resumoDiaTexto').textContent = total ? `${Math.round(ent/total*100)}% entregue · ${ent}/${total} · ${falhas} falha(s) · faltam ${faltam}` : 'Sem rotas hoje';
+        } catch(e) { document.getElementById('resumoDiaTexto').textContent = '—'; }
+        try {
+            const snap = await get(ref(database, `cps/${cpIdAtual}/resumo_validade`));
+            const r = snap.val();
+            document.getElementById('resumoValidadeTexto').textContent = r ? `${r.vencendo30||0} vencendo em 30 dias · ${r.vencidos||0} vencido(s)` : '— (abra o Dashboard para atualizar)';
+        } catch(e) {}
+    }
+    document.addEventListener('input', async (ev) => {
+        if (ev.target.id !== 'buscaGlobal') return;
+        const termo = ev.target.value.trim().toLowerCase();
+        const box = document.getElementById('buscaGlobalResultados');
+        if (termo.length < 2 || !cpIdAtual) { box.innerHTML=''; return; }
+        box.innerHTML = 'Buscando...';
+        const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+        const t = norm(termo); const achados = [];
+        try {
+            const snap = await get(ref(database, `cps/${cpIdAtual}/rotas_acompanhamento`));
+            ((snap.val()||{}).rotas||[]).filter(r=>norm(r.cidade+' '+r.id+' '+r.motorista).includes(t)).slice(0,5)
+              .forEach(r=>achados.push(`🚚 ${r.cidade} · rota ${r.id} · ${r.motorista||''} · ${r.entregues}/${r.total}`));
+            if (!produtosBuscaCache) produtosBuscaCache = await carregarBaseProdutos(database, cpIdAtual);
+            produtosBuscaCache.filter(p=>norm(p.COD+' '+p.NOM).includes(t)).slice(0,5)
+              .forEach(p=>achados.push(`📦 ${p.COD} · ${p.NOM} · físico ${p.FIS} · RUA ${p.RUA} Rack ${p.RCK} linha ${p.LIN}`));
+        } catch(e) { console.error(e); }
+        box.innerHTML = achados.length ? achados.map(a=>`<div style="padding:4px 0;border-bottom:1px solid #e2e8f0;">${a}</div>`).join('') : 'Nada encontrado.';
+    });
     // Local central: subir a planilha uma vez atualiza todas as opções
     window.abrirAtualizarPlanilha = () => {
         if (!cpIdAtual) { mostrarToast('Selecione um CP primeiro', 'error'); return; }
@@ -487,7 +522,7 @@ import { produtosDasLinhas, salvarBaseProdutos } from "./produtos.js";
                 loadingOverlay.classList.add('hidden');
                 blockedContainer.classList.remove('active');
                 loginOverlay.classList.remove('active');
-                mainApp.style.display = 'block';
+                mainApp.style.display = 'block'; carregarCardsInicial();
                 mostrarToast(`✅ Bem-vindo, ${user.email} (${cpNomeAtual} - ${ROLE_NAMES[userRoleAtual]})`, 'success');
                 
             } catch (error) {

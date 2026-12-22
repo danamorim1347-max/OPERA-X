@@ -1,6 +1,6 @@
 // OPERA X — Dashboard de Validades
 import { initializeApp } from "firebase/app";
-    import { getDatabase, ref, get, onValue } from "firebase/database";
+    import { getDatabase, ref, get, onValue, set } from "firebase/database";
     import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
 import { firebaseConfig } from "../js/firebase-config.js";
     
@@ -174,6 +174,8 @@ import { firebaseConfig } from "../js/firebase-config.js";
             }
         }
         
+        try { const listaVal = Array.from(produtosPorCodigo.values()).filter(p=>p.temValidade && p.menorDias!==null);
+            set(ref(db, `cps/${cpIdAtual}/resumo_validade`), { vencendo30: listaVal.filter(p=>p.menorDias>=0&&p.menorDias<=30).length, vencidos: listaVal.filter(p=>p.menorDias<0).length, atualizadoEm: new Date().toISOString() }); } catch(e) {}
         produtosComValidade = Array.from(produtosPorCodigo.values())
             .filter(p => p.temValidade)
             .sort((a, b) => {
