@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getDatabase, ref, push, onValue, get } from "firebase/database";
+import { getDatabase, ref, push, onValue, get, set } from "firebase/database";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
 import { firebaseConfig } from "../js/firebase-config.js";
 
@@ -94,7 +94,7 @@ document.querySelectorAll('.acao-grande').forEach(btn => btn.onclick = () => {
 let modoRotas = 'ver';
 function abrirTelaRotas(modo) {
   modoRotas = modo;
-  document.getElementById('tituloRotas').textContent = modo === 'conferencia' ? 'Conferência das rotas' : 'Rotas em execução';
+  document.getElementById('tituloRotas').textContent = modo === 'conferencia' ? 'Conferência das rotas' : 'Rotas em preparação';
   document.getElementById('telaAcoes').style.display = 'none';
   document.getElementById('telaRotas').style.display = '';
   ouvirRotas();
@@ -109,7 +109,7 @@ if (false) {
 let rotasOuvindo = false;
 function ouvirRotas() {
   const campoData = document.getElementById('dataVerRotas');
-  if (!campoData.value) campoData.value = new Date().toISOString().slice(0,10);
+  { const d = new Date(); d.setDate(d.getDate() + 1); campoData.value = d.toISOString().slice(0,10); }
   campoData.onchange = () => carregarRotasData(campoData.value);
   carregarRotasData(campoData.value);
 }
@@ -143,7 +143,7 @@ async function carregarRotasData(dataStr) {
         </div>
       </div>`;
     lista.innerHTML =
-      (emExec.length ? `<h3 class="grupo-rotas">🟢 Em execução (${emExec.length})</h3>` + emExec.map(cardRota).join('') : '') +
+      (emExec.length ? `<h3 class="grupo-rotas">🛠️ Em preparação (${emExec.length})</h3>` + emExec.map(cardRota).join('') : '') +
       (outras.length ? `<h3 class="grupo-rotas">Concluídas (${outras.length})</h3>` + outras.map(cardRota).join('') : '') +
       (dados.atualizadoEm ? `<small>Atualizado em ${new Date(dados.atualizadoEm).toLocaleString('pt-BR')}</small>` : '');
     const rodape = document.getElementById('rodapeRotas');
@@ -179,10 +179,19 @@ document.getElementById('btnVoltar').onclick = () => {
     document.getElementById('telaAcoes').style.display = '';
   } else location.href = '../';
 };
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
   if (!user) { location.href = '../'; return; }
   usuario = user;
   ouvirPedidos();
+  const mSem = location.hash.match(/^#semear-preparacao=(.+)$/);
+  if (mSem) {
+    try {
+      const dadosSem = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(mSem[1])))));
+      const dataSem = (dadosSem.rotas?.[0]?.data || '').split('/').reverse().join('-');
+      if (dataSem) await set(ref(db, `cps/${cpId}/rotas_historico/${dataSem}`), dadosSem);
+      history.replaceState(null, '', location.pathname);
+    } catch (e) { console.error(e); }
+  }
   const mAd = location.hash.match(/^#adicionar=(.+)$/);
   if (mAd) {
     const cidadeAlvo = decodeURIComponent(mAd[1]);
