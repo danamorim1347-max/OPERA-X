@@ -37,3 +37,23 @@ textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius
 
 .cidade-linha{flex-wrap:wrap}
 .selo-rota{flex-basis:100%;text-align:center;margin-top:4px}
+
+/* Layout flexivel 22/12 */
+.acoes-grandes{grid-template-columns:repeat(2,1fr)}
+@media(min-width:700px){.acoes-grandes{grid-template-columns:repeat(3,1fr)}}
+.acao-grande{padding:18px 14px;border-radius:18px}
+.acao-grande i{font-size:1.8rem}
+.cidades{grid-template-columns:1fr}
+@media(min-width:700px){.cidades{grid-template-columns:1fr 1fr}}
+.cidade-linha{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:8px}
+.cidade-linha label{background:none;border:0;padding:4px;font-weight:600}
+.cidade-linha:has(.cidade:checked){background:#eef2ff;border-color:#4f46e5}
+.cidade{width:20px;height:20px;accent-color:#4f46e5}
+.grupo-rotas{margin:14px 0 8px;font-size:.95rem}
+.rota-flex .acoes-rota{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn-add{background:linear-gradient(90deg,#4f46e5,#7c3aed);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:.9rem}
+.btn-rota{margin-top:0;padding:10px 14px}
+.chk-rota{display:flex;gap:8px;align-items:center;cursor:pointer}
+.rota-conf{width:20px;height:20px;accent-color:#4f46e5}
+#rodapeRotas textarea{margin-top:12px}
+.btn-enviar{position:sticky;bottom:12px}

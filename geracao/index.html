@@ -24,8 +24,8 @@
       <button class="acao-grande" data-acao="gerar_rotas"><i class="fas fa-route"></i><strong>Gerar rotas</strong><span>Rotas na Plataforma Logística</span></button>
       <button class="acao-grande" data-acao="adicionar_pendentes"><i class="fas fa-plus"></i><strong>Adicionar pedidos</strong><span>Pendentes nas rotas abertas</span></button>
       <button class="acao-grande" data-acao="enviar_motoristas"><i class="fas fa-paper-plane"></i><strong>Enviar rotas</strong><span>Pros motoristas selecionados</span></button>
-      <button class="acao-grande" id="btnVerRotas"><i class="fas fa-list-check"></i><strong>Ver rotas</strong><span>Rotas do dia e abrir na Plataforma</span></button>
-      <button class="acao-grande" data-acao="conferencia"><i class="fas fa-magnifying-glass"></i><strong>Conferência</strong><span>Só conferir, sem mexer</span></button>
+      <button class="acao-grande" id="btnVerRotas"><i class="fas fa-list-check"></i><strong>Ver rotas</strong><span>Rotas em execução + adicionar pedidos</span></button>
+      <button class="acao-grande" id="btnConferencia"><i class="fas fa-magnifying-glass"></i><strong>Conferência</strong><span>Conferir as rotas, sem mexer</span></button>
     </div>
     <section class="card">
       <h2>Pedidos enviados</h2>
@@ -52,7 +52,7 @@
     </section>
   </section>
   <section id="telaRotas" style="display:none">
-    <section class="card"><h2>Rotas</h2><label class="campo">Data <input type="date" id="dataVerRotas"></label><div id="listaRotas"><p class="vazio">Carregando...</p></div></section>
+    <section class="card"><h2 id="tituloRotas">Rotas</h2><label class="campo">Data <input type="date" id="dataVerRotas"></label><div id="listaRotas"><p class="vazio">Carregando...</p></div><div id="rodapeRotas"></div></section>
   </section>
 </main>
 <script type="module" src="geracao.js"></script>

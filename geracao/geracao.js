@@ -91,7 +91,17 @@ document.querySelectorAll('.acao-grande').forEach(btn => btn.onclick = () => {
   preSelecionarMotoristas();
   carregarRotasExistentes();
 });
-document.getElementById('btnVerRotas').onclick = () => {
+let modoRotas = 'ver';
+function abrirTelaRotas(modo) {
+  modoRotas = modo;
+  document.getElementById('tituloRotas').textContent = modo === 'conferencia' ? 'Conferência das rotas' : 'Rotas em execução';
+  document.getElementById('telaAcoes').style.display = 'none';
+  document.getElementById('telaRotas').style.display = '';
+  ouvirRotas();
+}
+document.getElementById('btnConferencia').onclick = () => abrirTelaRotas('conferencia');
+document.getElementById('btnVerRotas').onclick = () => abrirTelaRotas('ver');
+if (false) {
   document.getElementById('telaAcoes').style.display = 'none';
   document.getElementById('telaRotas').style.display = '';
   ouvirRotas();
@@ -121,14 +131,45 @@ async function carregarRotasData(dataStr) {
     const rotas = dados.rotas || [];
     const lista = document.getElementById('listaRotas');
     if (!rotas.length) { lista.innerHTML = '<p class="vazio">Nenhuma rota registrada nessa data.</p>'; return; }
-    lista.innerHTML = rotas.map(r => `
-      <div class="pedido">
-        <div class="topo"><strong>${r.cidade} · Rota ${r.id}</strong><span class="status st-executando">${r.status || ''}</span></div>
+    const emExec = rotas.filter(r => !/conclu|finaliz/i.test(r.status || ''));
+    const outras = rotas.filter(r => /conclu|finaliz/i.test(r.status || ''));
+    const cardRota = r => `
+      <div class="pedido rota-flex">
+        <div class="topo"><strong>${modoRotas === 'conferencia' ? `<label class="chk-rota"><input type="checkbox" class="rota-conf" value="${r.cidade}" data-motorista="${r.motorista || ''}" checked> ${r.cidade} · Rota ${r.id}</label>` : `${r.cidade} · Rota ${r.id}`}</strong><span class="status st-executando">${r.status || ''}</span></div>
         <div>${r.motorista || ''} · ${r.entregues}/${r.total} entregues · faltam ${r.faltam} · ${r.falhas} falha(s)</div>
-        <a class="btn-rota" href="https://plataformalogistica.grupoboticario.com.br/rotas/gerenciar-rotas" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> Abrir rota ${r.id} na Plataforma</a>
-        <button class="btn-rota" style="border:0;cursor:pointer;" onclick="location.hash='adicionar=${encodeURIComponent(r.cidade)}';location.reload()">➕ Adicionar pedidos nessa rota</button>
-      </div>`).join('') +
+        <div class="acoes-rota">
+          ${/conclu|finaliz/i.test(r.status || '') ? '' : `<button class="btn-add" onclick="location.hash='adicionar=${encodeURIComponent(r.cidade)}';location.reload()">➕ Adicionar pedidos</button>`}
+          <a class="btn-rota" href="https://plataformalogistica.grupoboticario.com.br/rotas/gerenciar-rotas?rota=${r.id}" target="_blank" rel="noopener">Abrir na Plataforma</a>
+        </div>
+      </div>`;
+    lista.innerHTML =
+      (emExec.length ? `<h3 class="grupo-rotas">🟢 Em execução (${emExec.length})</h3>` + emExec.map(cardRota).join('') : '') +
+      (outras.length ? `<h3 class="grupo-rotas">Concluídas (${outras.length})</h3>` + outras.map(cardRota).join('') : '') +
       (dados.atualizadoEm ? `<small>Atualizado em ${new Date(dados.atualizadoEm).toLocaleString('pt-BR')}</small>` : '');
+    const rodape = document.getElementById('rodapeRotas');
+    if (modoRotas === 'conferencia') {
+      rodape.innerHTML = `<textarea id="obsConf" rows="2" placeholder="Observação (opcional)"></textarea>
+        <button class="btn-enviar" id="btnEnviarConf"><i class="fas fa-magnifying-glass"></i> Enviar conferência pra Ferramenta</button>
+        <p id="msgConf" class="msg"></p>`;
+      document.getElementById('btnEnviarConf').onclick = async () => {
+        const marcadas = [...document.querySelectorAll('.rota-conf:checked')];
+        const msg = document.getElementById('msgConf');
+        if (!marcadas.length) { msg.textContent = '⚠️ Marque pelo menos uma rota.'; return; }
+        const cidades = marcadas.map(i => i.value);
+        const data = document.getElementById('dataVerRotas').value;
+        try {
+          await push(ref(db, `cps/${cpId}/solicitacoes_geracao`), {
+            criadoEm: new Date().toISOString(), data, acoes: ['conferencia'], cidades,
+            motoristas: Object.fromEntries(marcadas.map(i => [i.value, i.dataset.motorista || ''])),
+            obs: document.getElementById('obsConf').value.trim(),
+            status: 'pendente', solicitadoPor: usuario?.email || ''
+          });
+          const assunto = encodeURIComponent('Pedido OPERA X - ' + data.split('-').reverse().join('/'));
+          const corpo = encodeURIComponent('Ferramenta, executa meu pedido do OPERA X:\nData: ' + data.split('-').reverse().join('/') + '\nAções: Conferência\nRotas: ' + cidades.join(', ') + '\nO pedido completo está na área Geração de rotas e pedidos, status PENDENTE.');
+          msg.innerHTML = '✅ Conferência gravada! Pra eu começar na hora: <a href="mailto:ferramenta@muse.ai?subject=' + assunto + '&body=' + corpo + '">📧 Acionar a Ferramenta agora</a>. Sem isso, pego na conferência de 15 em 15.';
+        } catch (e) { console.error(e); msg.textContent = '❌ Não consegui enviar. Tenta de novo.'; }
+      };
+    } else rodape.innerHTML = '';
   }
 }
 document.getElementById('btnVoltar').onclick = () => {
