@@ -31,3 +31,6 @@ textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius
 .acao-grande:active{transform:scale(.98)}
 
 .btn-rota{display:inline-block;margin-top:8px;background:#eef2ff;color:#4338ca;border-radius:8px;padding:7px 11px;text-decoration:none;font-weight:600;font-size:.85rem}
+
+.existentes{background:#fffbeb;border:1px solid #f59e0b;border-radius:12px;padding:11px 13px;margin:10px 0;font-size:.85rem;display:grid;gap:4px}
+.selo-rota{background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 8px;font-size:.72rem;font-weight:700}

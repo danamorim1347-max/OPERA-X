@@ -43,7 +43,37 @@ document.getElementById('btnNenhuma').onclick = () => document.querySelectorAll(
 const amanha = new Date(); amanha.setDate(amanha.getDate() + 1);
 document.getElementById('dataRota').value = amanha.toISOString().slice(0,10);
 preSelecionarMotoristas();
-document.getElementById('dataRota').addEventListener('change', preSelecionarMotoristas);
+document.getElementById('dataRota').addEventListener('change', () => { preSelecionarMotoristas(); carregarRotasExistentes(); });
+
+
+let rotasExistentesCache = [];
+async function carregarRotasExistentes() {
+  const data = document.getElementById('dataRota').value;
+  const box = document.getElementById('rotasExistentes');
+  let dados = {};
+  try {
+    const hoje = new Date().toISOString().slice(0,10);
+    const caminho = data === hoje ? `cps/${cpId}/rotas_acompanhamento` : `cps/${cpId}/rotas_historico/${data}`;
+    const snap = await get(ref(db, caminho));
+    dados = snap.val() || {};
+  } catch (e) { console.error(e); }
+  rotasExistentesCache = dados.rotas || [];
+  // selo em cada cidade que ja tem rota
+  document.querySelectorAll('.cidade-linha').forEach(linha => {
+    const chk = linha.querySelector('.cidade');
+    const rota = rotasExistentesCache.find(r => r.cidade === chk.value);
+    let selo = linha.querySelector('.selo-rota');
+    if (rota) {
+      if (!selo) { selo = document.createElement('span'); selo.className = 'selo-rota'; linha.appendChild(selo); }
+      selo.textContent = `rota ${rota.id} · ${rota.status || ''} · ${rota.total} pacotes`;
+      if (acaoEscolhida === 'gerar_rotas') chk.checked = false; // nao criar outra por cima
+    } else if (selo) selo.remove();
+  });
+  if (!rotasExistentesCache.length) { box.innerHTML = ''; return; }
+  const titulo = acaoEscolhida === 'adicionar_pendentes' ? 'Rotas em execução (adicionar nelas)' : 'Já existem rotas nessa data';
+  box.innerHTML = `<div class="existentes"><strong>${titulo}</strong>` + rotasExistentesCache.map(r =>
+    `<div>${r.cidade} · rota ${r.id} · ${r.motorista || ''} · ${r.status || ''} · ${r.entregues}/${r.total}</div>`).join('') + '</div>';
+}
 
 let usuario = null;
 let acaoEscolhida = null;
@@ -53,6 +83,8 @@ document.querySelectorAll('.acao-grande').forEach(btn => btn.onclick = () => {
   document.getElementById('telaAcoes').style.display = 'none';
   document.getElementById('telaCidades').style.display = '';
   document.getElementById('msg').textContent = '';
+  preSelecionarMotoristas();
+  carregarRotasExistentes();
 });
 document.getElementById('btnVerRotas').onclick = () => {
   document.getElementById('telaAcoes').style.display = 'none';
