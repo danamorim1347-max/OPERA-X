@@ -57,7 +57,8 @@ async function carregarRotasExistentes() {
     const snap = await get(ref(db, caminho));
     dados = snap.val() || {};
   } catch (e) { console.error(e); }
-  rotasExistentesCache = dados.rotas || [];
+  const dataBR = data.split('-').reverse().join('/');
+  rotasExistentesCache = (dados.rotas || []).filter(r => !r.data || r.data === dataBR || r.data === data);
   // selo em cada cidade que ja tem rota
   document.querySelectorAll('.cidade-linha').forEach(linha => {
     const chk = linha.querySelector('.cidade');
