@@ -600,6 +600,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         const filtros = document.getElementById('filtrosOperacao'); if (filtros) filtros.style.display = aba === 'operacao' ? '' : 'none';
         document.getElementById('rotasContent').style.display = aba === 'rotas' ? '' : 'none';
         if (aba === 'rotas' && !rotasCarregadas) await carregarRotas();
+        if (aba === 'operacao' && !window.__operacaoCarregada) { window.__operacaoCarregada = true; await carregarProdutosBase(); carregarFotosLocal(); await carregarTudo(); }
     };
 
     // Recebe a sincronização feita pela Ferramenta a partir da Plataforma Logística
@@ -1152,10 +1153,9 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         atualizarRoleDisplayLocal();
         await importarSincronizacaoRotas(); window.addEventListener('hashchange', importarSincronizacaoRotas); let tentImp=0; const vigiaImp=setInterval(()=>{importarSincronizacaoRotas(); if(++tentImp>15) clearInterval(vigiaImp);},2000);
         
-        await carregarConfiguracoes();
-        await carregarProdutosBase();
-        await carregarFotosLocal();
-        await carregarTudo();
+        // Carrega leve primeiro; base de produtos/fotos so quando abrir Pedidos e separacao
+        document.getElementById('dashboardContent').style.display = 'block';
+        carregarConfiguracoes();
         
         document.getElementById('dashboardContent').style.display = 'block';
     });
