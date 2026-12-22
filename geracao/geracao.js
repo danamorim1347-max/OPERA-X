@@ -111,7 +111,7 @@ let rotasOuvindo = false;
 function ouvirRotas() {
   const campoData = document.getElementById('dataVerRotas');
   { const d = new Date(); d.setDate(d.getDate() + 1); campoData.value = d.toISOString().slice(0,10); }
-  campoData.onchange = () => carregarRotasData(campoData.value);
+  campoData.onchange = campoData.oninput = () => carregarRotasData(campoData.value);
   carregarRotasData(campoData.value);
 }
 async function carregarRotasData(dataStr) {
@@ -120,16 +120,16 @@ async function carregarRotasData(dataStr) {
   lista.innerHTML = '<p class="vazio">Carregando...</p>';
   let dados = {};
   try {
-    if (dataStr === hoje) {
-      const snap = await get(ref(db, `cps/${cpId}/rotas_acompanhamento`));
-      dados = snap.val() || {};
-    } else {
-      const snap = await get(ref(db, `cps/${cpId}/rotas_historico/${dataStr}`));
-      dados = snap.val() || {};
+    const snapH = await get(ref(db, `cps/${cpId}/rotas_historico/${dataStr}`));
+    dados = snapH.val() || {};
+    if (!(dados.rotas || []).length) {
+      const snapA = await get(ref(db, `cps/${cpId}/rotas_acompanhamento`));
+      dados = snapA.val() || {};
     }
   } catch (e) { console.error(e); }
   {
-    const rotas = dados.rotas || [];
+    const dataBR = dataStr.split('-').reverse().join('/');
+    const rotas = (dados.rotas || []).filter(r => !r.data || r.data === dataBR || r.data === dataStr);
     const lista = document.getElementById('listaRotas');
     if (!rotas.length) { lista.innerHTML = '<p class="vazio">Nenhuma rota registrada nessa data.</p>'; return; }
     const emExec = rotas.filter(r => !/conclu|finaliz/i.test(r.status || ''));
