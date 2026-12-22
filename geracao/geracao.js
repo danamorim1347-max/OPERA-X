@@ -68,6 +68,7 @@ async function carregarRotasExistentes() {
       if (!selo) { selo = document.createElement('span'); selo.className = 'selo-rota'; linha.appendChild(selo); }
       selo.textContent = `rota ${rota.id} · ${rota.status || ''} · ${rota.total} pacotes`;
       if (acaoEscolhida === 'gerar_rotas') chk.checked = false; // nao criar outra por cima
+      if (acaoEscolhida === 'adicionar_pendentes') chk.checked = true;
     } else if (selo) selo.remove();
   });
   if (!rotasExistentesCache.length) { box.innerHTML = ''; return; }
@@ -80,6 +81,9 @@ let usuario = null;
 let acaoEscolhida = null;
 document.querySelectorAll('.acao-grande').forEach(btn => btn.onclick = () => {
   acaoEscolhida = btn.dataset.acao;
+  const dPadrao = new Date();
+  if (acaoEscolhida === 'gerar_pedidos' || acaoEscolhida === 'gerar_rotas') dPadrao.setDate(dPadrao.getDate() + 1);
+  document.getElementById('dataRota').value = dPadrao.toISOString().slice(0,10);
   document.getElementById('tituloAcao').textContent = ROTULOS[acaoEscolhida];
   document.getElementById('telaAcoes').style.display = 'none';
   document.getElementById('telaCidades').style.display = '';

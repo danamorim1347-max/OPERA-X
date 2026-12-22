@@ -34,3 +34,6 @@ textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius
 
 .existentes{background:#fffbeb;border:1px solid #f59e0b;border-radius:12px;padding:11px 13px;margin:10px 0;font-size:.85rem;display:grid;gap:4px}
 .selo-rota{background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 8px;font-size:.72rem;font-weight:700}
+
+.cidade-linha{flex-wrap:wrap}
+.selo-rota{flex-basis:100%;text-align:center;margin-top:4px}
