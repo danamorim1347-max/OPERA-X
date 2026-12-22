@@ -252,9 +252,11 @@ document.getElementById('btnEnviar').onclick = async () => {
 function ouvirPedidos() {
   onValue(ref(db, `cps/${cpId}/solicitacoes_geracao`), (snap) => {
     const dados = snap.val() || {};
-    const itens = Object.entries(dados).sort((a,b) => (b[1].criadoEm||'').localeCompare(a[1].criadoEm||'')).slice(0,20);
+    const todos = Object.entries(dados).sort((a,b) => (b[1].criadoEm||'').localeCompare(a[1].criadoEm||''));
+    const concluidos = todos.filter(([,p]) => p.status === 'concluida');
+    const itens = todos.filter(([,p]) => p.status !== 'concluida').slice(0,20);
     const lista = document.getElementById('lista');
-    if (!itens.length) { lista.innerHTML = '<p class="vazio">Nenhum pedido ainda.</p>'; return; }
+    if (!itens.length) { lista.innerHTML = '<p class="vazio">Nenhum pedido em aberto.</p>' + (concluidos.length ? `<p class="vazio">${concluidos.length} concluído(s) oculto(s)</p>` : ''); return; }
     lista.innerHTML = itens.map(([id,p]) => `
       <div class="pedido">
         <div class="topo"><strong>${(p.data||'').split('-').reverse().join('/')} · ${(p.acoes||[]).map(a=>ROTULOS[a]||a).join(' + ')}</strong>
@@ -263,6 +265,6 @@ function ouvirPedidos() {
         ${p.obs ? `<div>📝 ${p.obs}</div>` : ''}
         ${p.resultado ? `<div class="resultado">${p.resultado}</div>` : ''}
         <small>${p.criadoEm ? new Date(p.criadoEm).toLocaleString('pt-BR') : ''}</small>
-      </div>`).join('');
+      </div>`).join('') + (concluidos.length ? `<p class="vazio">${concluidos.length} concluído(s) oculto(s)</p>` : '');
   });
 }
