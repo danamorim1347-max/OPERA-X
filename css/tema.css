@@ -206,3 +206,6 @@ body.com-opera-nav { padding-bottom: 92px; }
     box-shadow: 0 8px 18px -8px rgba(79, 70, 229, .6);
 }
 @media print { .opera-nav { display: none !important; } body.com-opera-nav { padding-bottom: 0; } }
+
+.opera-nav{transition:transform .35s ease,opacity .35s ease}
+.opera-nav.nav-oculta{transform:translate(-50%,140%);opacity:0;pointer-events:none}

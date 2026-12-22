@@ -19,4 +19,15 @@
     }).join('');
     document.body.appendChild(nav);
     document.body.classList.add('com-opera-nav');
+    // Some apos 5s sem interacao; volta ao tocar/mover/rolar
+    var timerNav = null;
+    function mostrarNav() {
+        nav.classList.remove('nav-oculta');
+        clearTimeout(timerNav);
+        timerNav = setTimeout(function () { nav.classList.add('nav-oculta'); }, 5000);
+    }
+    ['pointerdown','pointermove','touchstart','wheel','scroll','keydown'].forEach(function (ev) {
+        window.addEventListener(ev, mostrarNav, { passive: true });
+    });
+    mostrarNav();
 })();
