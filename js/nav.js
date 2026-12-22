@@ -4,8 +4,9 @@
         { id: 'inicio',      rotulo: 'Início',     icone: 'fa-house',       href: '../' },
         { id: 'gestao',      rotulo: 'Gestão',     icone: 'fa-boxes',       href: '../gestao/' },
         { id: 'dashboard',   rotulo: 'Dashboard',  icone: 'fa-chart-line',  href: '../dashboard/' },
-        { id: 'operax',      rotulo: 'Ferramentas',icone: 'fa-screwdriver-wrench', href: '../operax/' },
-        { id: 'performance', rotulo: 'Operação',   icone: 'fa-gauge-high',  href: '../performance/' },
+        { id: 'operax',      rotulo: 'Utilidades',icone: 'fa-screwdriver-wrench', href: '../operax/' },
+        { id: 'performance', rotulo: 'Rotas e Operação',   icone: 'fa-gauge-high',  href: '../performance/' },
+        { id: 'geracao',     rotulo: 'Geração',    icone: 'fa-route',       href: '../geracao/' },
         { id: 'admin',       rotulo: 'Admin',      icone: 'fa-gear',        href: '../admin/' }
     ];
     var atual = location.pathname.split('/').filter(Boolean).pop() || 'inicio';

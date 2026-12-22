@@ -108,8 +108,8 @@ import { produtosDasLinhas, salvarBaseProdutos } from "./produtos.js";
     let cpStatusAtual = 'active';
 
     const PERMISSOES = {
-        'super_admin': ['gestao', 'dashboard', 'ferramentas', 'operacao', 'admin'],
-        'operator': ['gestao', 'dashboard', 'ferramentas', 'operacao'],
+        'super_admin': ['gestao', 'dashboard', 'ferramentas', 'operacao', 'geracao', 'admin'],
+        'operator': ['gestao', 'dashboard', 'ferramentas', 'operacao', 'geracao'],
         'viewer': ['dashboard', 'operacao']
     };
 
@@ -243,7 +243,7 @@ import { produtosDasLinhas, salvarBaseProdutos } from "./produtos.js";
     };
 
     window.fazerLogout = async () => {
-        if (confirm('Deseja sair do sistema?')) {
+        if (true) {
             await signOut(auth);
             sessionStorage.clear();
             document.getElementById('blockedContainer').classList.remove('active');
@@ -269,6 +269,7 @@ import { produtosDasLinhas, salvarBaseProdutos } from "./produtos.js";
             dashboard: 'dashboard/',
             ferramentas: 'operax/',
             operacao: 'performance/',
+            geracao: 'geracao/',
             admin: 'admin/'
         };
 

@@ -47,7 +47,7 @@
                 <div class="bg-blue-600/20 p-1.5 rounded-xl"><i class="fas fa-chart-line text-blue-500 text-lg"></i></div>
                 <div>
                     <h1 class="text-lg font-bold">MONITOR DE <span class="text-blue-500">PERFORMANCE</span></h1>
-                    <p class="text-[8px] text-slate-400">Operação X | Dados em tempo real</p>
+                    <p class="text-[8px] text-slate-400">Rotas e Operação | Dados em tempo real</p>
                 </div>
                 <div class="cp-badge ml-2" id="cpDisplay">Carregando...</div>
                 <div class="role-badge ml-1" id="roleDisplay"></div>
@@ -71,7 +71,7 @@
     <div id="escolhaOperacao" class="escolha-operacao">
         <button class="escolha-card" onclick="window.escolherModoOperacao('operacao')">
             <span class="escolha-icone"><i class="fas fa-chart-line"></i></span>
-            <span class="escolha-titulo">Operação</span>
+            <span class="escolha-titulo">Pedidos e separação</span>
             <span class="escolha-desc">Pedidos, separação, estoque e ranking da equipe</span>
         </button>
         <button class="escolha-card" onclick="window.escolherModoOperacao('rotas')">
@@ -81,14 +81,14 @@
         </button>
     </div>
     <div class="operacao-abas" id="abasOperacao" style="display:none;">
-        <button class="operacao-aba active" id="abaOperacao" onclick="window.setAbaOperacao('operacao')"><i class="fas fa-chart-line"></i> Operação</button>
+        <button class="operacao-aba active" id="abaOperacao" onclick="window.setAbaOperacao('operacao')"><i class="fas fa-chart-line"></i> Pedidos e separação</button>
         <button class="operacao-aba" id="abaRotas" onclick="window.setAbaOperacao('rotas')"><i class="fas fa-route"></i> Acompanhamento de rotas</button>
     </div>
 
     <div id="mainContent" style="display:none;"></div>
     <div id="rotasContent" style="display: none;"></div>
 
-    <footer class="text-center text-[8px] text-slate-500 py-1">OPERA X — sistema em desenvolvimento · Desenvolvido por Dan Amorim</footer>
+    <footer class="text-center text-[8px] text-slate-500 py-1">OPERA X · Desenvolvido por Dan Amorim</footer>
 </div>
 
 <!-- MODAL DE CONFIGURAÇÃO -->

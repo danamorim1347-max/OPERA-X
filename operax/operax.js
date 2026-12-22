@@ -951,7 +951,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
     };
     
     window.fazerLogout = async () => {
-        if (confirm('Deseja sair do sistema?')) {
+        if (true) {
             await signOut(auth);
             voltarParaIndex();
         }
@@ -1446,7 +1446,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
                 <div class="card" style="text-align: center; padding: 60px;">
                     <i class="fas fa-lock" style="font-size: 4rem; color: var(--danger); margin-bottom: 20px;"></i>
                     <h2>Acesso Negado</h2>
-                    <p>Você não tem permissão para acessar o módulo de Ferramentas.</p>
+                    <p>Você não tem permissão para acessar o módulo de Utilidades do estoque.</p>
                     <button onclick="window.location.href='../index.html'" class="btn-primary" style="margin-top: 20px; width: auto; padding: 12px 24px;">Voltar ao Início</button>
                 </div>
             `;
