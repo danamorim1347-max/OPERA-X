@@ -1155,6 +1155,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         
         // Carrega leve primeiro; base de produtos/fotos so quando abrir Pedidos e separacao
         document.getElementById('dashboardContent').style.display = 'block';
+        esconderLoading();
         carregarConfiguracoes();
         
         document.getElementById('dashboardContent').style.display = 'block';
