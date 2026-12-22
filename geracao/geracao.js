@@ -25,6 +25,7 @@ function motoristaDoCronograma(cidade, dataStr) {
   const dia = new Date(dataStr + 'T12:00:00').getDay();
   return (CRONOGRAMA[dia] || {})[cidade] || '';
 }
+let acaoEscolhida = null;
 const boxCidades = document.getElementById('cidades');
 boxCidades.innerHTML = CIDADES.map(c => `<div class="cidade-linha"><label><input type="checkbox" class="cidade" value="${c}"> ${c}</label><select class="motorista" data-cidade="${c}"><option value="">Motorista...</option>${MOTORISTAS.map(m => `<option>${m}</option>`).join('')}</select></div>`).join('');
 function preSelecionarMotoristas() {
@@ -35,7 +36,7 @@ function preSelecionarMotoristas() {
   });
   // Cidades do cronograma do dia ja marcadas
   document.querySelectorAll('.cidade').forEach(chk => {
-    chk.checked = !!motoristaDoCronograma(chk.value, data);
+    chk.checked = acaoEscolhida === 'adicionar_pendentes' ? false : !!motoristaDoCronograma(chk.value, data);
   });
 }
 document.getElementById('btnTodas').onclick = () => document.querySelectorAll('.cidade').forEach(i => i.checked = true);
@@ -78,7 +79,6 @@ async function carregarRotasExistentes() {
 }
 
 let usuario = null;
-let acaoEscolhida = null;
 document.querySelectorAll('.acao-grande').forEach(btn => btn.onclick = () => {
   acaoEscolhida = btn.dataset.acao;
   const dPadrao = new Date();
