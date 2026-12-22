@@ -3,7 +3,7 @@ import { initializeApp } from "firebase/app";
     import { getDatabase, ref, get, set, update, remove, onValue, push, query, orderByChild, equalTo } from "firebase/database";
     import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
 import { firebaseConfig } from "../js/firebase-config.js";
-import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos, contarComFisico } from "../js/produtos.js";
+import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos, carregarResumoBase } from "../js/produtos.js";
     
     // Firebase configuration
         
@@ -104,10 +104,10 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos, contarComF
         const el = document.getElementById('baseSalvaStatus');
         if (!el || !cpIdAtual) return;
         try {
-            const produtos = await carregarBaseProdutos(db, cpIdAtual);
-            el.innerHTML = produtos.length
-                ? `✅ <b>${contarComFisico(produtos)} produtos com físico salvos</b> na base única — não precisa subir planilha aqui.`
-                : '⚠️ Nenhum produto salvo ainda. Suba a planilha na tela inicial (Atualizar Planilha).';
+            const resumo = await carregarResumoBase(db, cpIdAtual);
+            el.innerHTML = resumo
+                ? `✅ <b>${resumo.totalFisico} produtos com físico salvos</b> na base única — não precisa subir planilha aqui.`
+                : '✅ Base única salva — não precisa subir planilha aqui.';
         } catch (e) { el.textContent = ''; }
     }
 
@@ -730,6 +730,5 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos, contarComF
         
         document.getElementById('appContainer').style.display = 'block';
         carregarDados();
-        mostrarStatusBase();
         mostrarStatusBase();
     });

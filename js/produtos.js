@@ -1,7 +1,7 @@
 // OPERA X — Base única de produtos por CP
 // Importar a planilha em qualquer opção atualiza esta base, e todas as
 // opções (Ferramentas, Gestão, Dashboard, Admin) leem dela.
-import { ref, get, update } from "firebase/database";
+import { ref, get, update, set } from "firebase/database";
 
 function limparCodigo(codigo) {
     return String(codigo || '').trim().replace(/[.#$\[\]\/]/g, '-');
@@ -91,13 +91,29 @@ export async function salvarBaseProdutos(db, cpId, produtosNovos) {
         await update(ref(db, `${cpId}/inventory`), updates);
     }
     const baseFinal = { ...atual, ...updates };
-    return { novos, atualizados, total: Object.keys(baseFinal).length, totalFisico: contarComFisico(baseFinal) };
+    const resumo = { novos, atualizados, total: Object.keys(baseFinal).length, totalFisico: contarComFisico(baseFinal) };
+    // Resumo leve: contagem sem baixar a base inteira (Gestao/inicial)
+    try { await set(ref(db, `cps/${cpId}/resumo_base`), { total: resumo.total, totalFisico: resumo.totalFisico, atualizadoEm: Date.now() }); } catch (e) {}
+    cacheBase.delete(cpId);
+    return resumo;
 }
 
-// Lê a base única; se ainda não existir, usa a base antiga das Ferramentas.
-export async function carregarBaseProdutos(db, cpId) {
-    const snap = await get(ref(db, `cps/${cpId}/produtos`));
-    if (snap.exists()) return Object.values(snap.val()).map(normalizarProduto);
-    const legado = await get(ref(db, `${cpId}/inventory`));
-    return legado.exists() ? Object.values(legado.val()).map(normalizarProduto) : [];
+// Cache unico por pagina: varias funcoes pedindo a base baixam uma vez so
+const cacheBase = new Map();
+export function carregarBaseProdutos(db, cpId) {
+    if (!cacheBase.has(cpId)) {
+        cacheBase.set(cpId, (async () => {
+            const snap = await get(ref(db, `cps/${cpId}/produtos`));
+            if (snap.exists()) return Object.values(snap.val()).map(normalizarProduto);
+            const legado = await get(ref(db, `${cpId}/inventory`));
+            return legado.exists() ? Object.values(legado.val()).map(normalizarProduto) : [];
+        })().catch(e => { cacheBase.delete(cpId); throw e; }));
+    }
+    return cacheBase.get(cpId);
+}
+
+// Contagem leve da base, sem baixar os produtos
+export async function carregarResumoBase(db, cpId) {
+    const snap = await get(ref(db, `cps/${cpId}/resumo_base`));
+    return snap.exists() ? snap.val() : null;
 }

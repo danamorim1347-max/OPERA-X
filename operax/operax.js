@@ -193,17 +193,20 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
         }
     };
     
-    async function carregarInventario() {
-        showLoading(true);
-        try {
-            inventory = await carregarBaseProdutos(db, cpIdAtual);
-            console.log(`📦 Inventário carregado: ${inventory.length} produtos`);
-        } catch (error) {
-            console.error('Erro ao carregar inventário:', error);
-            inventory = [];
-        } finally {
-            showLoading(false);
+    let inventarioPromise = null;
+    function garantirInventario() {
+        if (!inventarioPromise) {
+            inventarioPromise = carregarBaseProdutos(db, cpIdAtual)
+                .then(lista => { inventory = lista; return lista; })
+                .catch(error => { console.error('Erro ao carregar inventário:', error); inventory = []; inventarioPromise = null; return inventory; });
         }
+        return inventarioPromise;
+    }
+    async function carregarInventario() { inventarioPromise = null; await garantirInventario(); }
+    let fotosPromise = null;
+    function garantirFotos() {
+        if (!fotosPromise) fotosPromise = carregarFotosLocal();
+        return fotosPromise;
     }
     
     async function checkPendingCount() {
@@ -440,7 +443,8 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
         });
     }
     
-    function searchProduct(code) {
+    async function searchProduct(code) {
+        if (code && code.length >= 3 && !inventory.length) await garantirInventario();
         if (!code || code.length < 3) {
             const resultDiv = document.getElementById('searchResult');
             if (resultDiv) resultDiv.innerHTML = '';
@@ -548,6 +552,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
     }
 
     window.addToPrintQueue = async () => {
+        await garantirInventario();
         const code = document.getElementById('productCode')?.value;
         if (!code) { mostrarToast('Informe o código', 'error'); return; }
         const clean = utils.cleanId(code);
@@ -571,6 +576,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
     };
     
     window.addBatchToQueue = async () => {
+        await garantirInventario();
         const text = document.getElementById('batchCodes')?.value;
         if (!text) return;
         const lines = text.split('\n').filter(l => l.trim());
@@ -812,6 +818,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
     }
     
     window.addPickingList = async () => {
+        await garantirInventario();
         const text = document.getElementById('pickingList')?.value;
         if (!text) { mostrarToast('Digite os códigos e quantidades', 'warning'); return; }
         const lines = text.split('\n').filter(l => l.trim());
@@ -835,6 +842,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
     };
     
     window.addPendingToManual = async (codigo, qtd) => {
+        await garantirInventario();
         const clean = utils.cleanId(codigo);
         const product = inventory.find(p => utils.cleanId(p.COD) === clean) || { NOM: 'PENDENTE', RUA: '-', RCK: '-', LIN: '-', COL: '-', FIS: '0', EST: '0' };
         await push(ref(db, `${cpIdAtual}/picking_queue`), {
@@ -1391,6 +1399,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
         if (modulo === 'localizar') {
             container.innerHTML = renderLocalizar();
             initKeyboard();
+            garantirInventario();
             // Sem foco automático: o Localizar já tem teclado próprio na tela
         } else if (modulo === 'etiquetas') {
             container.innerHTML = renderEtiquetas();
@@ -1401,6 +1410,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
             renderPedidosLista();
         } else if (modulo === 'reposicao') {
             container.innerHTML = renderReposicao();
+            await Promise.all([garantirInventario(), garantirFotos(), carregarConfigPlanilha()]);
             await checkPendingCount();
             renderPendingList();
             loadPickingQueue();
@@ -1454,9 +1464,6 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "../
             return;
         }
         
-        await carregarConfigPlanilha();
-        await carregarInventario();
-        await carregarFotosLocal();
         window.setModulo(moduloAtual);
         document.getElementById('loadingOverlay').classList.remove('active');
     });
