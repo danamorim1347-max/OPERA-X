@@ -3,7 +3,7 @@
 // Gere uma chave nova e avalie migrar as fotos para o Firebase Storage.
 const IMGBB_API_KEY = '';
     import { initializeApp } from "firebase/app";
-    import { getDatabase, ref, get, set, onValue, update, push } from "firebase/database";
+    import { getDatabase, ref, get, set, onValue, update, push, query, orderByKey, startAt, endAt } from "firebase/database";
     import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
 import { firebaseConfig } from "../js/firebase-config.js";
 import { carregarBaseProdutos } from "../js/produtos.js";
@@ -722,11 +722,16 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         const lista = document.getElementById('rotasLista');
         if (!lista) return;
         lista.innerHTML = '<div class="empty-state"><i class="fas fa-chart-column"></i><p>Carregando histórico...</p></div>';
+        // So o periodo pedido e nunca datas futuras: rotas em preparacao
+        // (amanha em diante) tambem ficam em rotas_historico/<data> e nao
+        // podem entrar no historico nem virar o "resumo do ultimo dia".
+        const hojeStr = new Date().toLocaleDateString('en-CA');
+        const limiteStr = new Date(Date.now() - (historicoPeriodo - 1) * 86400000).toLocaleDateString('en-CA');
         try {
-            const snap = await get(ref(db, `cps/${cpIdAtualLocal}/rotas_historico`));
+            const snap = await get(query(ref(db, `cps/${cpIdAtualLocal}/rotas_historico`), orderByKey(), startAt(limiteStr), endAt(hojeStr)));
             historicoDados = snap.val() || {};
         } catch (e) { console.error(e); historicoDados = {}; }
-        const dias = Object.keys(historicoDados).sort().reverse();
+        const dias = Object.keys(historicoDados).filter(d => d <= hojeStr).sort().reverse();
         if (!dias.length) { lista.innerHTML = '<div class="empty-state"><i class="fas fa-chart-column"></i><p>Histórico começa a ser guardado a partir da próxima sincronização</p></div>'; return; }
         const limite = new Date(); limite.setDate(limite.getDate() - (historicoPeriodo - 1)); limite.setHours(0,0,0,0);
         const noPeriodo = dias.filter(d => new Date(d + 'T12:00:00') >= limite);
