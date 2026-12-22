@@ -54,33 +54,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos } from "./p
             const falhas = rotas.reduce((s,r)=>s+(r.falhas||0),0), faltam = rotas.reduce((s,r)=>s+(r.faltam||0),0);
             document.getElementById('resumoDiaTexto').textContent = total ? `${Math.round(ent/total*100)}% entregue · ${ent}/${total} · ${falhas} falha(s) · faltam ${faltam}` : 'Sem rotas hoje';
         } catch(e) { document.getElementById('resumoDiaTexto').textContent = '—'; }
-        try {
-            const snap = await get(ref(database, `cps/${cpIdAtual}/resumo_validade`));
-            const r = snap.val();
-            document.getElementById('resumoValidadeTexto').textContent = r ? `${r.vencendo30||0} vencendo em 30 dias · ${r.vencidos||0} vencido(s)` : '— (abra o Dashboard para atualizar)';
-        } catch(e) {}
     }
-    document.addEventListener('input', async (ev) => {
-        if (ev.target.id !== 'buscaGlobal') return;
-        const termo = ev.target.value.trim().toLowerCase();
-        const box = document.getElementById('buscaGlobalResultados');
-        if (termo.length < 2 || !cpIdAtual) { box.innerHTML=''; return; }
-        box.innerHTML = 'Buscando...';
-        const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-        const t = norm(termo); const achados = [];
-        try {
-            const snap = await get(ref(database, `cps/${cpIdAtual}/rotas_acompanhamento`));
-            let todasRotas = ((snap.val()||{}).rotas||[]);
-            for (let i=1;i<=7;i++){ const d=new Date(); d.setDate(d.getDate()+i); const ds=d.toISOString().slice(0,10);
-              const sh=await get(ref(database, `cps/${cpIdAtual}/rotas_historico/${ds}`)); todasRotas=todasRotas.concat(((sh.val()||{}).rotas||[])); }
-            todasRotas.filter(r=>norm(r.cidade+' '+r.id+' '+r.motorista).includes(t)).slice(0,5)
-              .forEach(r=>achados.push(`🚚 ${r.cidade} · rota ${r.id} · ${r.motorista||''} · ${r.data||''} · ${r.entregues}/${r.total}`));
-            if (!produtosBuscaCache) produtosBuscaCache = await carregarBaseProdutos(database, cpIdAtual);
-            produtosBuscaCache.filter(p=>norm(p.COD+' '+p.NOM).includes(t)).slice(0,5)
-              .forEach(p=>achados.push(`📦 ${p.COD} · ${p.NOM} · físico ${p.FIS} · RUA ${p.RUA} Rack ${p.RCK} linha ${p.LIN}`));
-        } catch(e) { console.error(e); }
-        box.innerHTML = achados.length ? achados.map(a=>`<div style="padding:4px 0;border-bottom:1px solid #e2e8f0;">${a}</div>`).join('') : 'Nada encontrado.';
-    });
     // Local central: subir a planilha uma vez atualiza todas as opções
     window.abrirAtualizarPlanilha = () => {
         if (!cpIdAtual) { mostrarToast('Selecione um CP primeiro', 'error'); return; }
