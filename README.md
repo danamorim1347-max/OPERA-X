@@ -42,3 +42,4 @@ O sistema exige login. Usuários e permissões por CP são gerenciados na tela
 Admin; as regras do banco estão em `regras/database.rules.json`.
 
 Desenvolvido por **Dan Amorim**.
+
