@@ -259,12 +259,23 @@ import { firebaseConfig } from "../js/firebase-config.js";
         container.innerHTML = html;
     }
     
-    function carregarCPs() {
-        onValue(ref(db, 'cps'), (snapshot) => {
-            cpsData = snapshot.val() || {};
-            document.getElementById('totalCPs').innerText = Object.keys(cpsData).length;
-            renderizarLista();
-        });
+    async function carregarCPs() {
+        try {
+            const token = await auth.currentUser.getIdToken();
+            const resp = await fetch('https://opera-x-694a5-default-rtdb.firebaseio.com/cps.json?shallow=true&auth=' + token);
+            const chaves = await resp.json();
+            const ids = chaves && typeof chaves === 'object' ? Object.keys(chaves) : [];
+            cpsData = {};
+            await Promise.all(ids.map(async cpId => {
+                const infoSnap = await get(ref(db, `cps/${cpId}/info`));
+                cpsData[cpId] = { info: infoSnap.val() || {} };
+            }));
+        } catch (e) {
+            const snap = await get(ref(db, 'cps'));
+            cpsData = snap.val() || {};
+        }
+        document.getElementById('totalCPs').innerText = Object.keys(cpsData).length;
+        renderizarLista();
         onValue(ref(db, 'usuarios'), (snapshot) => {
             usuariosData = snapshot.val() || {};
             renderizarLista();

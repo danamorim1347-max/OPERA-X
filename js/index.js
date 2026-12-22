@@ -292,6 +292,24 @@ import { produtosDasLinhas, salvarBaseProdutos } from "./produtos.js";
     });
 
     // Authentication
+
+    // Lista leve de CPs: so as chaves (shallow) + info de cada um, sem baixar produtos/historico
+    async function listarCPsLeve() {
+        try {
+            const token = await auth.currentUser.getIdToken();
+            const resp = await fetch('https://opera-x-694a5-default-rtdb.firebaseio.com/cps.json?shallow=true&auth=' + token);
+            const chaves = await resp.json();
+            const ids = chaves && typeof chaves === 'object' ? Object.keys(chaves) : [];
+            return await Promise.all(ids.map(async cpId => {
+                const infoSnap = await get(ref(database, `cps/${cpId}/info/nome`));
+                return { id: cpId, nome: infoSnap.val() || cpId, role: 'super_admin' };
+            }));
+        } catch (e) {
+            const snap = await get(ref(database, 'cps'));
+            const todos = snap.val() || {};
+            return Object.keys(todos).map(cpId => ({ id: cpId, nome: todos[cpId]?.info?.nome || cpId, role: 'super_admin' }));
+        }
+    }
     onAuthStateChanged(auth, async (user) => {
         const loadingOverlay = document.getElementById('loadingOverlay');
         const loginOverlay = document.getElementById('loginOverlay');
@@ -315,13 +333,7 @@ import { produtosDasLinhas, salvarBaseProdutos } from "./produtos.js";
                     globalRoleAtual = 'super_admin';
                     userRoleAtual = 'super_admin';
                     
-                    const allCPsSnap = await get(ref(database, `cps`));
-                    const allCPs = allCPsSnap.val() || {};
-                    availableCPs = Object.keys(allCPs).map(cpId => ({
-                        id: cpId,
-                        nome: allCPs[cpId]?.info?.nome || cpId,
-                        role: 'super_admin'
-                    }));
+                    availableCPs = await listarCPsLeve();
                     
                     const storedCP = sessionStorage.getItem('selectedCP');
                     if (storedCP && availableCPs.find(c => c.id === storedCP)) {
@@ -337,13 +349,7 @@ import { produtosDasLinhas, salvarBaseProdutos } from "./produtos.js";
                         globalRoleAtual = 'super_admin';
                         userRoleAtual = 'super_admin';
                         
-                        const allCPsSnap = await get(ref(database, `cps`));
-                        const allCPs = allCPsSnap.val() || {};
-                        availableCPs = Object.keys(allCPs).map(cpId => ({
-                            id: cpId,
-                            nome: allCPs[cpId]?.info?.nome || cpId,
-                            role: 'super_admin'
-                        }));
+                        availableCPs = await listarCPsLeve();
                         
                         const storedCP = sessionStorage.getItem('selectedCP');
                         if (storedCP && availableCPs.find(c => c.id === storedCP)) {
