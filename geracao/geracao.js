@@ -126,6 +126,7 @@ async function carregarRotasData(dataStr) {
         <div class="topo"><strong>${r.cidade} · Rota ${r.id}</strong><span class="status st-executando">${r.status || ''}</span></div>
         <div>${r.motorista || ''} · ${r.entregues}/${r.total} entregues · faltam ${r.faltam} · ${r.falhas} falha(s)</div>
         <a class="btn-rota" href="https://plataformalogistica.grupoboticario.com.br/rotas/gerenciar-rotas" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> Abrir rota ${r.id} na Plataforma</a>
+        <button class="btn-rota" style="border:0;cursor:pointer;" onclick="location.hash='adicionar=${encodeURIComponent(r.cidade)}';location.reload()">➕ Adicionar pedidos nessa rota</button>
       </div>`).join('') +
       (dados.atualizadoEm ? `<small>Atualizado em ${new Date(dados.atualizadoEm).toLocaleString('pt-BR')}</small>` : '');
   }
@@ -141,6 +142,15 @@ onAuthStateChanged(auth, (user) => {
   if (!user) { location.href = '../'; return; }
   usuario = user;
   ouvirPedidos();
+  const mAd = location.hash.match(/^#adicionar=(.+)$/);
+  if (mAd) {
+    const cidadeAlvo = decodeURIComponent(mAd[1]);
+    const btn = document.querySelector('[data-acao="adicionar_pendentes"]');
+    if (btn) btn.click();
+    setTimeout(() => {
+      document.querySelectorAll('.cidade').forEach(chk => { chk.checked = chk.value === cidadeAlvo; });
+    }, 1200);
+  }
 });
 
 document.getElementById('btnEnviar').onclick = async () => {

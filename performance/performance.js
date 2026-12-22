@@ -853,6 +853,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
                     <div style="color:#b45309;">Faltam ${Number(r.faltam) || 0}</div>
                     ${r.falhas ? `<div class="rota-falha">${r.falhas} falha(s)</div>` : ''}
                     <div class="rota-detalhe">${abertaR ? '▲ fechar' : '▼ ver as falhas'}</div>
+                    ${statusR.includes('CONCLU') || statusR.includes('FINALIZ') ? '' : `<a href="../geracao/#adicionar=${encodeURIComponent(r.cidade)}" onclick="event.stopPropagation()" style="display:inline-block;margin-top:8px;background:#4f46e5;color:#fff;padding:8px 14px;border-radius:10px;font-weight:700;text-decoration:none;">➕ Adicionar pedidos</a>`}
                 </div>
                 ${abertaR ? `<div style="flex-basis:100%;">${detalhePedidosHtml('Falhas', r.falhasDetalhe, '#b91c1c')}${!(r.falhasDetalhe || []).length ? '<div class="rota-detalhe" style="margin-top:8px;">Sem falhas 🎉</div>' : ''}</div>` : ''}
             </div>`;
