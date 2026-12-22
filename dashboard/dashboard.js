@@ -261,8 +261,13 @@ import { firebaseConfig } from "../js/firebase-config.js";
             
             const score = (categorias.excellent * 100 + categorias.good * 80 + categorias.fair * 60 + categorias.poor * 30 + categorias.critical * 10) / total;
             document.getElementById('healthScore').innerText = Math.round(score);
+            const comValidade = produtosComValidade.filter(p => p.menorDias !== null).length;
+            const cobertura = document.getElementById('validadeCobertura');
+            if (cobertura) cobertura.textContent = `Validade cadastrada em ${comValidade} de ${produtosComValidade.length} produtos`;
         } else {
-            document.getElementById('healthScore').innerText = '0';
+            document.getElementById('healthScore').innerText = '—';
+            const cobertura = document.getElementById('validadeCobertura');
+            if (cobertura) cobertura.textContent = 'Nenhuma validade cadastrada ainda — cadastre na Gestão para ver a saúde do estoque';
         }
     }
     
@@ -564,7 +569,7 @@ import { firebaseConfig } from "../js/firebase-config.js";
     };
     
     window.fazerLogout = async () => {
-        if (confirm('Deseja sair do sistema?')) {
+        if (true) {
             await signOut(auth);
             window.location.href = '../index.html';
         }

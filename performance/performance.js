@@ -3,7 +3,7 @@
 // Gere uma chave nova e avalie migrar as fotos para o Firebase Storage.
 const IMGBB_API_KEY = '';
     import { initializeApp } from "firebase/app";
-    import { getDatabase, ref, get, set, onValue, update } from "firebase/database";
+    import { getDatabase, ref, get, set, onValue, update, push } from "firebase/database";
     import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
 import { firebaseConfig } from "../js/firebase-config.js";
 import { carregarBaseProdutos } from "../js/produtos.js";
@@ -518,7 +518,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
                 }
             } else {
                 dadosUnidades[unidade.id] = [];
-                notificar(`⚠️ ${unidade.nome}: Planilha não configurada`, true);
+                // sem planilha de pedidos: indicadores ficam ocultos, sem aviso
             }
         }
         
@@ -611,6 +611,14 @@ import { carregarBaseProdutos } from "../js/produtos.js";
             const dados = JSON.parse(json);
             if (dados && Array.isArray(dados.rotas)) {
                 await set(ref(db, `cps/${cpIdAtualLocal}/rotas_acompanhamento`), dados);
+                const diaHist = (dados.rotas[0]?.data || '').split('/').reverse().join('-');
+                if (/^\d{4}-\d{2}-\d{2}$/.test(diaHist)) {
+                    await set(ref(db, `cps/${cpIdAtualLocal}/rotas_historico/${diaHist}`), dados);
+                    for (const r of dados.rotas) {
+                        await push(ref(db, `cps/${cpIdAtualLocal}/rotas_rastreio/${diaHist}/${r.id}`),
+                            { t: dados.atualizadoEm || new Date().toISOString(), entregues: r.entregues || 0, faltam: r.faltam || 0, falhas: r.falhas || 0, total: r.total || 0, motorista: r.motorista || '', cidade: r.cidade || '' });
+                    }
+                }
                 notificar(`✅ Rotas sincronizadas: ${dados.rotas.length} rota(s)`);
             }
         } catch (e) {
@@ -621,6 +629,9 @@ import { carregarBaseProdutos } from "../js/produtos.js";
     }
 
     let rotasOuvindo = false;
+    let rotasVisao = 'hoje';
+    let historicoPeriodo = 7;
+    let historicoDados = null;
     async function carregarRotas() {
         const container = document.getElementById('rotasContent');
         if (!rotasCarregadas) container.innerHTML = '<div class="empty-state"><i class="fas fa-route"></i><p>Carregando acompanhamento...</p></div>';
@@ -683,12 +694,98 @@ import { carregarBaseProdutos } from "../js/produtos.js";
             <div class="card" style="padding:20px;">
                 <div class="rotas-toolbar">
                     <input type="text" class="config-field" style="flex:1;min-width:180px;" placeholder="Filtrar por cidade, motorista, rota ou status" value="${escapeHtml(rotasBusca)}" oninput="window.buscarRotas(this.value)">
+                    <button class="filter-btn ${rotasVisao === 'hoje' ? 'active' : ''}" onclick="window.setVisaoRotas('hoje')">HOJE</button>
+                    <button class="filter-btn ${rotasVisao === 'historico' ? 'active' : ''}" onclick="window.setVisaoRotas('historico')"><i class="fas fa-chart-column"></i> HISTÓRICO</button>
                     <button class="filter-btn" onclick="window.atualizarRotas()"><i class="fas fa-rotate"></i> ATUALIZAR</button>
                 </div>
                 <p id="rotasAtualizadoInfo" style="color:#64748b;font-size:.8rem;margin-bottom:14px;"><i class="fas fa-satellite-dish"></i> ${atualizado}</p>
                 <div id="rotasLista"></div>
             </div>`;
-        renderRotasLista();
+        if (rotasVisao === 'historico') renderHistorico(); else renderRotasLista();
+    }
+
+    window.setVisaoRotas = function(v) { rotasVisao = v; renderRotas(); };
+    window.setHistoricoPeriodo = function(d) { historicoPeriodo = d; renderHistorico(); };
+
+    async function renderHistorico() {
+        const lista = document.getElementById('rotasLista');
+        if (!lista) return;
+        lista.innerHTML = '<div class="empty-state"><i class="fas fa-chart-column"></i><p>Carregando histórico...</p></div>';
+        try {
+            const snap = await get(ref(db, `cps/${cpIdAtualLocal}/rotas_historico`));
+            historicoDados = snap.val() || {};
+        } catch (e) { console.error(e); historicoDados = {}; }
+        const dias = Object.keys(historicoDados).sort().reverse();
+        if (!dias.length) { lista.innerHTML = '<div class="empty-state"><i class="fas fa-chart-column"></i><p>Histórico começa a ser guardado a partir da próxima sincronização</p></div>'; return; }
+        const limite = new Date(); limite.setDate(limite.getDate() - (historicoPeriodo - 1)); limite.setHours(0,0,0,0);
+        const noPeriodo = dias.filter(d => new Date(d + 'T12:00:00') >= limite);
+        const porMotorista = {}, porCidade = {};
+        let totPed = 0, totEnt = 0, totFal = 0;
+        const soma = (obj, chave, r) => { obj[chave] = obj[chave] || { rotas: 0, total: 0, entregues: 0, falhas: 0 }; obj[chave].rotas++; obj[chave].total += r.total || 0; obj[chave].entregues += r.entregues || 0; obj[chave].falhas += r.falhas || 0; };
+        noPeriodo.forEach(d => (historicoDados[d].rotas || []).forEach(r => { soma(porMotorista, r.motorista || '—', r); soma(porCidade, r.cidade || '—', r); totPed += r.total || 0; totEnt += r.entregues || 0; totFal += r.falhas || 0; }));
+        const pct = totPed ? Math.round(totEnt / totPed * 100) : 0;
+        const tabela = (titulo, obj) => `<h4 style="margin:16px 0 8px;">${titulo}</h4>` + Object.entries(obj).sort((a,b) => b[1].total - a[1].total).map(([nome, v]) => `<div class="rota-item" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>${escapeHtml(nome)}</strong><span>${v.rotas} rota(s) · ${v.entregues}/${v.total} entregues (${v.total ? Math.round(v.entregues / v.total * 100) : 0}%) · <span style="color:#dc2626;">${v.falhas} falha(s)</span></span></div>`).join('');
+        const ultimo = historicoDados[dias[0]];
+        const resumoDia = (ultimo.rotas || []).map(r => `<div class="rota-item" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>${escapeHtml(r.cidade)}</strong><span>${escapeHtml(r.motorista)} · ${r.entregues}/${r.total} · ${r.falhas} falha(s) · ${escapeHtml(r.status || '')}</span></div>`).join('');
+        lista.innerHTML = `
+            <div style="display:flex;gap:8px;margin-bottom:12px;">
+                <button class="filter-btn ${historicoPeriodo === 7 ? 'active' : ''}" onclick="window.setHistoricoPeriodo(7)">7 DIAS</button>
+                <button class="filter-btn ${historicoPeriodo === 30 ? 'active' : ''}" onclick="window.setHistoricoPeriodo(30)">30 DIAS</button>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-label">PEDIDOS</div><div class="stat-value">${totPed}</div></div>
+                <div class="stat-card"><div class="stat-label">ENTREGUES</div><div class="stat-value">${totEnt}</div></div>
+                <div class="stat-card"><div class="stat-label">FALHAS</div><div class="stat-value">${totFal}</div></div>
+                <div class="stat-card"><div class="stat-label">% ENTREGUE</div><div class="stat-value">${pct}%</div></div>
+            </div>
+            ${tabela('Por motorista', porMotorista)}
+            ${tabela('Por cidade', porCidade)}
+            <h4 style="margin:16px 0 8px;">Resumo do último dia (${dias[0].split('-').reverse().join('/')})</h4>
+            ${resumoDia}`;
+    }
+
+
+    async function renderRastreio(rotas) {
+        const box = document.getElementById('rastreioMotoristas');
+        if (!box) return;
+        const hoje = new Date().toISOString().slice(0,10);
+        let rastreio = {};
+        try { const snap = await get(ref(db, `cps/${cpIdAtualLocal}/rotas_rastreio/${hoje}`)); rastreio = snap.val() || {}; } catch (e) { console.error(e); }
+        const porMotorista = {};
+        for (const r of rotas) {
+            const nome = (r.motorista || 'Sem motorista').trim();
+            porMotorista[nome] = porMotorista[nome] || { faltam: 0, pontos: [] };
+            porMotorista[nome].faltam += Number(r.faltam) || 0;
+            const pontos = Object.values(rastreio[r.id] || {}).sort((a,b) => a.t.localeCompare(b.t));
+            pontos.forEach(p => porMotorista[nome].pontos.push(p));
+        }
+        const agora = Date.now();
+        box.innerHTML = Object.entries(porMotorista).map(([nome, m]) => {
+            const pontos = m.pontos.sort((a,b) => a.t.localeCompare(b.t));
+            // ritmo: entregas na ultima hora (soma dos aumentos entre retratos)
+            let entregasHora = 0, ultimaEntrega = null;
+            for (let i = 1; i < pontos.length; i++) {
+                const dif = (pontos[i].entregues || 0) - (pontos[i-1].entregues || 0);
+                if (dif > 0) {
+                    ultimaEntrega = pontos[i].t;
+                    if (agora - new Date(pontos[i].t).getTime() <= 3600000) entregasHora += dif;
+                }
+            }
+            const ritmo = entregasHora; // entregas/hora na ultima hora
+            let previsao = '—';
+            if (m.faltam === 0) previsao = 'concluído 🎉';
+            else if (ritmo > 0) {
+                const fim = new Date(agora + (m.faltam / ritmo) * 3600000);
+                previsao = fim.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            }
+            const paradoMin = ultimaEntrega ? Math.round((agora - new Date(ultimaEntrega).getTime()) / 60000) : null;
+            const alerta = (m.faltam > 0 && paradoMin !== null && paradoMin >= 45)
+                ? `<span style="color:#dc2626;font-weight:700;">⚠️ sem entregar há ${paradoMin} min</span>` : '';
+            return `<div class="rota-item" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <strong>${escapeHtml(nome)}</strong>
+                <span>ritmo <strong>${ritmo}/h</strong> · faltam ${m.faltam} · previsão de término <strong>${previsao}</strong>${ultimaEntrega ? ` · última entrega ${new Date(ultimaEntrega).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}` : ''} ${alerta}</span>
+            </div>`;
+        }).join('') || '<p style="color:#64748b;font-size:.85rem;">Rastreio começa a partir da próxima sincronização.</p>';
     }
 
     function renderRotasLista() {
@@ -708,6 +805,8 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         ];
         let html = `<div class="rotas-resumo">${cartoes.map(([rotulo, valor, cor]) =>
             `<div class="metric-card" style="border-left-color:${cor};"><div class="metric-label">${rotulo}</div><div class="metric-value">${valor}</div></div>`).join('')}</div>`;
+        html += `<div class="rota-dia">Rastreio por motorista (ritmo das entregas)</div><div id="rastreioMotoristas"><p style="color:#64748b;font-size:.85rem;">Calculando ritmo...</p></div>`;
+        setTimeout(() => renderRastreio(rotas), 0);
         // Dash por motorista (rotas do dia)
         const porMotorista = {};
         for (const r of rotas) {
@@ -1008,7 +1107,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
     window.voltarParaHome = function() { window.location.href = '../index.html'; };
     
     window.fazerLogout = async function() {
-        if (confirm('Deseja sair do sistema?')) {
+        if (true) {
             await signOut(auth);
             window.location.href = '../index.html';
         }

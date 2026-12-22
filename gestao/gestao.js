@@ -671,7 +671,7 @@ import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos, contarComF
     };
     
     window.fazerLogout = async () => {
-        if (confirm('Deseja sair do sistema?')) {
+        if (true) {
             await signOut(auth);
             window.location.href = '../index.html';
         }

@@ -1,0 +1,180 @@
+import { initializeApp } from "firebase/app";
+import { getDatabase, ref, push, onValue, get } from "firebase/database";
+import { getAuth, onAuthStateChanged } from "firebase/auth";
+import { firebaseConfig } from "../js/firebase-config.js";
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const auth = getAuth(app);
+const cpId = sessionStorage.getItem('cpId') || '44_TESTS';
+
+const CIDADES = ['Alcântara','Apicum-Açu','Bacuri','Bacurituba','Bequimão','Cedral','Central do Maranhão','Cururupu','Guimarães','Mirinzal','Palmeirândia','Pedro do Rosário','Peri-Mirim','Pinheiro','Porto Rico do Maranhão','Presidente Sarney','Santa Helena','São Bento','Serrano do Maranhão','Turiaçu','Turilândia'];
+const ROTULOS = { gerar_pedidos:'Gerar pedidos (VD+)', gerar_rotas:'Gerar rotas (Plataforma)', adicionar_pendentes:'Adicionar pendentes', conferencia:'Conferência', enviar_motoristas:'Enviar aos motoristas' };
+
+const MOTORISTAS = ['Brenna Miranda','Marcos','Welton'];
+// Cronograma semanal: dia da semana (0=domingo) -> cidade -> motorista
+const CRONOGRAMA = {
+  1:{'Pinheiro':'Brenna Miranda','Santa Helena':'Brenna Miranda','Turiaçu':'Marcos','Turilândia':'Marcos','Pedro do Rosário':'Welton','Presidente Sarney':'Welton'},
+  2:{'Guimarães':'Brenna Miranda','Central do Maranhão':'Brenna Miranda','Cururupu':'Marcos','Bacuri':'Marcos','Apicum-Açu':'Welton','Serrano do Maranhão':'Welton'},
+  3:{'Bequimão':'Brenna Miranda','Mirinzal':'Marcos','Cedral':'Welton','Porto Rico do Maranhão':'Welton'},
+  4:{'Pinheiro':'Brenna Miranda','São Bento':'Brenna Miranda','Bacurituba':'Brenna Miranda','Turiaçu':'Marcos','Turilândia':'Marcos','Pedro do Rosário':'Welton','Presidente Sarney':'Welton'},
+  5:{'Mirinzal':'Brenna Miranda','Bacuri':'Brenna Miranda','Bequimão':'Marcos','Alcântara':'Marcos','Palmeirândia':'Welton','Peri-Mirim':'Welton'}
+};
+function motoristaDoCronograma(cidade, dataStr) {
+  if (!dataStr) return '';
+  const dia = new Date(dataStr + 'T12:00:00').getDay();
+  return (CRONOGRAMA[dia] || {})[cidade] || '';
+}
+const boxCidades = document.getElementById('cidades');
+boxCidades.innerHTML = CIDADES.map(c => `<div class="cidade-linha"><label><input type="checkbox" class="cidade" value="${c}"> ${c}</label><select class="motorista" data-cidade="${c}"><option value="">Motorista...</option>${MOTORISTAS.map(m => `<option>${m}</option>`).join('')}</select></div>`).join('');
+function preSelecionarMotoristas() {
+  const data = document.getElementById('dataRota').value;
+  document.querySelectorAll('.motorista').forEach(sel => {
+    const padrao = motoristaDoCronograma(sel.dataset.cidade, data);
+    if (padrao) sel.value = padrao;
+  });
+  // Cidades do cronograma do dia ja marcadas
+  document.querySelectorAll('.cidade').forEach(chk => {
+    chk.checked = !!motoristaDoCronograma(chk.value, data);
+  });
+}
+document.getElementById('btnTodas').onclick = () => document.querySelectorAll('.cidade').forEach(i => i.checked = true);
+document.getElementById('btnNenhuma').onclick = () => document.querySelectorAll('.cidade').forEach(i => i.checked = false);
+const amanha = new Date(); amanha.setDate(amanha.getDate() + 1);
+document.getElementById('dataRota').value = amanha.toISOString().slice(0,10);
+preSelecionarMotoristas();
+document.getElementById('dataRota').addEventListener('change', () => { preSelecionarMotoristas(); carregarRotasExistentes(); });
+
+
+let rotasExistentesCache = [];
+async function carregarRotasExistentes() {
+  const data = document.getElementById('dataRota').value;
+  const box = document.getElementById('rotasExistentes');
+  let dados = {};
+  try {
+    const hoje = new Date().toISOString().slice(0,10);
+    const caminho = data === hoje ? `cps/${cpId}/rotas_acompanhamento` : `cps/${cpId}/rotas_historico/${data}`;
+    const snap = await get(ref(db, caminho));
+    dados = snap.val() || {};
+  } catch (e) { console.error(e); }
+  const dataBR = data.split('-').reverse().join('/');
+  rotasExistentesCache = (dados.rotas || []).filter(r => !r.data || r.data === dataBR || r.data === data);
+  // selo em cada cidade que ja tem rota
+  document.querySelectorAll('.cidade-linha').forEach(linha => {
+    const chk = linha.querySelector('.cidade');
+    const rota = rotasExistentesCache.find(r => r.cidade === chk.value);
+    let selo = linha.querySelector('.selo-rota');
+    if (rota) {
+      if (!selo) { selo = document.createElement('span'); selo.className = 'selo-rota'; linha.appendChild(selo); }
+      selo.textContent = `rota ${rota.id} · ${rota.status || ''} · ${rota.total} pacotes`;
+      if (acaoEscolhida === 'gerar_rotas') chk.checked = false; // nao criar outra por cima
+    } else if (selo) selo.remove();
+  });
+  if (!rotasExistentesCache.length) { box.innerHTML = ''; return; }
+  const titulo = acaoEscolhida === 'adicionar_pendentes' ? 'Rotas em execução (adicionar nelas)' : 'Já existem rotas nessa data';
+  box.innerHTML = `<div class="existentes"><strong>${titulo}</strong>` + rotasExistentesCache.map(r =>
+    `<div>${r.cidade} · rota ${r.id} · ${r.motorista || ''} · ${r.status || ''} · ${r.entregues}/${r.total}</div>`).join('') + '</div>';
+}
+
+let usuario = null;
+let acaoEscolhida = null;
+document.querySelectorAll('.acao-grande').forEach(btn => btn.onclick = () => {
+  acaoEscolhida = btn.dataset.acao;
+  document.getElementById('tituloAcao').textContent = ROTULOS[acaoEscolhida];
+  document.getElementById('telaAcoes').style.display = 'none';
+  document.getElementById('telaCidades').style.display = '';
+  document.getElementById('msg').textContent = '';
+  preSelecionarMotoristas();
+  carregarRotasExistentes();
+});
+document.getElementById('btnVerRotas').onclick = () => {
+  document.getElementById('telaAcoes').style.display = 'none';
+  document.getElementById('telaRotas').style.display = '';
+  ouvirRotas();
+};
+let rotasOuvindo = false;
+function ouvirRotas() {
+  const campoData = document.getElementById('dataVerRotas');
+  if (!campoData.value) campoData.value = new Date().toISOString().slice(0,10);
+  campoData.onchange = () => carregarRotasData(campoData.value);
+  carregarRotasData(campoData.value);
+}
+async function carregarRotasData(dataStr) {
+  const hoje = new Date().toISOString().slice(0,10);
+  const lista = document.getElementById('listaRotas');
+  lista.innerHTML = '<p class="vazio">Carregando...</p>';
+  let dados = {};
+  try {
+    if (dataStr === hoje) {
+      const snap = await get(ref(db, `cps/${cpId}/rotas_acompanhamento`));
+      dados = snap.val() || {};
+    } else {
+      const snap = await get(ref(db, `cps/${cpId}/rotas_historico/${dataStr}`));
+      dados = snap.val() || {};
+    }
+  } catch (e) { console.error(e); }
+  {
+    const rotas = dados.rotas || [];
+    const lista = document.getElementById('listaRotas');
+    if (!rotas.length) { lista.innerHTML = '<p class="vazio">Nenhuma rota registrada nessa data.</p>'; return; }
+    lista.innerHTML = rotas.map(r => `
+      <div class="pedido">
+        <div class="topo"><strong>${r.cidade} · Rota ${r.id}</strong><span class="status st-executando">${r.status || ''}</span></div>
+        <div>${r.motorista || ''} · ${r.entregues}/${r.total} entregues · faltam ${r.faltam} · ${r.falhas} falha(s)</div>
+        <a class="btn-rota" href="https://plataformalogistica.grupoboticario.com.br/rotas/gerenciar-rotas" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> Abrir rota ${r.id} na Plataforma</a>
+      </div>`).join('') +
+      (dados.atualizadoEm ? `<small>Atualizado em ${new Date(dados.atualizadoEm).toLocaleString('pt-BR')}</small>` : '');
+  }
+}
+document.getElementById('btnVoltar').onclick = () => {
+  if (document.getElementById('telaCidades').style.display !== 'none' || document.getElementById('telaRotas').style.display !== 'none') {
+    document.getElementById('telaCidades').style.display = 'none';
+    document.getElementById('telaRotas').style.display = 'none';
+    document.getElementById('telaAcoes').style.display = '';
+  } else location.href = '../';
+};
+onAuthStateChanged(auth, (user) => {
+  if (!user) { location.href = '../'; return; }
+  usuario = user;
+  ouvirPedidos();
+});
+
+document.getElementById('btnEnviar').onclick = async () => {
+  const msg = document.getElementById('msg');
+  const acoes = acaoEscolhida ? [acaoEscolhida] : [];
+  const cidades = [...document.querySelectorAll('.cidade:checked')].map(i => i.value);
+  const data = document.getElementById('dataRota').value;
+  if (!acoes.length) { msg.textContent = '⚠️ Escolha o que fazer.'; return; }
+  if (!cidades.length) { msg.textContent = '⚠️ Marque pelo menos uma cidade.'; return; }
+  if (!data) { msg.textContent = '⚠️ Escolha a data da rota.'; return; }
+  try {
+    await push(ref(db, `cps/${cpId}/solicitacoes_geracao`), {
+      criadoEm: new Date().toISOString(), data, acoes, cidades,
+      motoristas: Object.fromEntries(cidades.map(c => [c, document.querySelector(`.motorista[data-cidade="${c}"]`)?.value || motoristaDoCronograma(c, data) || ''])),
+      obs: document.getElementById('obs').value.trim(),
+      status: 'pendente', solicitadoPor: usuario?.email || ''
+    });
+    const assunto = encodeURIComponent('Pedido OPERA X - ' + data.split('-').reverse().join('/'));
+    const corpo = encodeURIComponent('Ferramenta, executa meu pedido do OPERA X:\nData: ' + data.split('-').reverse().join('/') + '\nAções: ' + acoes.map(a => ROTULOS[a] || a).join(', ') + '\nCidades: ' + cidades.join(', ') + '\nO pedido completo está na área Geração de rotas e pedidos, status PENDENTE.');
+    msg.innerHTML = '✅ Pedido gravado! Pra eu começar na hora, toca aqui: <a href="mailto:ferramenta@muse.ai?subject=' + assunto + '&body=' + corpo + '">📧 Acionar a Ferramenta agora</a> (abre seu e-mail já preenchido, é só enviar). Sem isso, eu pego na conferência de 15 em 15 minutos.';
+    document.getElementById('obs').value = '';
+  } catch (e) { console.error(e); msg.textContent = '❌ Não consegui enviar. Tenta de novo.'; }
+};
+
+function ouvirPedidos() {
+  onValue(ref(db, `cps/${cpId}/solicitacoes_geracao`), (snap) => {
+    const dados = snap.val() || {};
+    const itens = Object.entries(dados).sort((a,b) => (b[1].criadoEm||'').localeCompare(a[1].criadoEm||'')).slice(0,20);
+    const lista = document.getElementById('lista');
+    if (!itens.length) { lista.innerHTML = '<p class="vazio">Nenhum pedido ainda.</p>'; return; }
+    lista.innerHTML = itens.map(([id,p]) => `
+      <div class="pedido">
+        <div class="topo"><strong>${(p.data||'').split('-').reverse().join('/')} · ${(p.acoes||[]).map(a=>ROTULOS[a]||a).join(' + ')}</strong>
+        <span class="status st-${p.status||'pendente'}">${(p.status||'pendente').toUpperCase()}</span></div>
+        <div>${(p.cidades||[]).map(c => c + (p.motoristas?.[c] ? ' (' + p.motoristas[c] + ')' : '')).join(', ')}</div>
+        ${p.obs ? `<div>📝 ${p.obs}</div>` : ''}
+        ${p.resultado ? `<div class="resultado">${p.resultado}</div>` : ''}
+        <small>${p.criadoEm ? new Date(p.criadoEm).toLocaleString('pt-BR') : ''}</small>
+      </div>`).join('');
+  });
+}
