@@ -69,11 +69,12 @@ async function carregarRotasExistentes() {
       if (!selo) { selo = document.createElement('span'); selo.className = 'selo-rota'; linha.appendChild(selo); }
       selo.textContent = `rota ${rota.id} · ${rota.status || ''} · ${rota.total} pacotes`;
       if (acaoEscolhida === 'gerar_rotas') chk.checked = false; // nao criar outra por cima
-      if (acaoEscolhida === 'adicionar_pendentes') chk.checked = true;
+      // Adicionar so em rota em preparacao: em transito/enviada nunca vem marcada
+      if (acaoEscolhida === 'adicionar_pendentes') chk.checked = /prepara|processamento|sequenciamento/i.test(rota.status || '');
     } else if (selo) selo.remove();
   });
   if (!rotasExistentesCache.length) { box.innerHTML = ''; return; }
-  const titulo = acaoEscolhida === 'adicionar_pendentes' ? 'Rotas em execução (adicionar nelas)' : 'Já existem rotas nessa data';
+  const titulo = acaoEscolhida === 'adicionar_pendentes' ? 'Rotas dessa data (adicionar só nas em preparação)' : 'Já existem rotas nessa data';
   box.innerHTML = `<div class="existentes"><strong>${titulo}</strong>` + rotasExistentesCache.map(r =>
     `<div>${r.cidade} · rota ${r.id} · ${r.motorista || ''} · ${r.status || ''} · ${r.entregues}/${r.total}</div>`).join('') + '</div>';
 }
@@ -82,7 +83,7 @@ let usuario = null;
 document.querySelectorAll('.acao-grande').forEach(btn => btn.onclick = () => {
   acaoEscolhida = btn.dataset.acao;
   const dPadrao = new Date();
-  if (acaoEscolhida === 'gerar_pedidos' || acaoEscolhida === 'gerar_rotas') dPadrao.setDate(dPadrao.getDate() + 1);
+  if (acaoEscolhida === 'gerar_pedidos' || acaoEscolhida === 'gerar_rotas' || acaoEscolhida === 'adicionar_pendentes') dPadrao.setDate(dPadrao.getDate() + 1);
   document.getElementById('dataRota').value = dPadrao.toISOString().slice(0,10);
   document.getElementById('tituloAcao').textContent = ROTULOS[acaoEscolhida];
   document.getElementById('telaAcoes').style.display = 'none';
@@ -138,7 +139,7 @@ async function carregarRotasData(dataStr) {
         <div class="topo"><strong>${modoRotas === 'conferencia' ? `<label class="chk-rota"><input type="checkbox" class="rota-conf" value="${r.cidade}" data-motorista="${r.motorista || ''}" checked> ${r.cidade} · Rota ${r.id}</label>` : `${r.cidade} · Rota ${r.id}`}</strong><span class="status st-executando">${r.status || ''}</span></div>
         <div>${r.motorista || ''} · ${r.entregues}/${r.total} entregues · faltam ${r.faltam} · ${r.falhas} falha(s)</div>
         <div class="acoes-rota">
-          ${!/prepara|processamento|sequenciamento/i.test(r.status || '') ? '' : `<button class="btn-add" onclick="location.hash='adicionar=${encodeURIComponent(r.cidade)}';location.reload()">➕ Adicionar pedidos</button>`}
+          ${!/prepara|processamento|sequenciamento/i.test(r.status || '') ? '' : `<button class="btn-add" onclick="location.hash='adicionar=${encodeURIComponent(r.cidade)}&data=${dataStr}';location.reload()">➕ Adicionar pedidos</button>`}
           <a class="btn-rota" href="https://plataformalogistica.grupoboticario.com.br/rotas/gerenciar-rotas?rota=${r.id}" target="_blank" rel="noopener">Abrir na Plataforma</a>
         </div>
       </div>`;
@@ -192,11 +193,17 @@ onAuthStateChanged(auth, async (user) => {
       history.replaceState(null, '', location.pathname);
     } catch (e) { console.error(e); }
   }
-  const mAd = location.hash.match(/^#adicionar=(.+)$/);
+  const mAd = location.hash.match(/^#adicionar=([^&]+)(?:&data=(\d{4}-\d{2}-\d{2}))?$/);
   if (mAd) {
     const cidadeAlvo = decodeURIComponent(mAd[1]);
     const btn = document.querySelector('[data-acao="adicionar_pendentes"]');
     if (btn) btn.click();
+    if (mAd[2]) {
+      // A data tem que ser a da rota em preparacao, nao a de hoje
+      document.getElementById('dataRota').value = mAd[2];
+      preSelecionarMotoristas();
+      carregarRotasExistentes();
+    }
     setTimeout(() => {
       document.querySelectorAll('.cidade').forEach(chk => { chk.checked = chk.value === cidadeAlvo; });
     }, 1200);
@@ -210,6 +217,13 @@ document.getElementById('btnEnviar').onclick = async () => {
   const data = document.getElementById('dataRota').value;
   if (!acoes.length) { msg.textContent = '⚠️ Escolha o que fazer.'; return; }
   if (!cidades.length) { msg.textContent = '⚠️ Marque pelo menos uma cidade.'; return; }
+  if (acoes.includes('adicionar_pendentes')) {
+    const bloqueada = cidades.find(c => {
+      const rota = rotasExistentesCache.find(r => r.cidade === c);
+      return rota && !/prepara|processamento|sequenciamento/i.test(rota.status || '');
+    });
+    if (bloqueada) { msg.textContent = `⚠️ ${bloqueada} não está em preparação (em trânsito ou já enviada). Não dá pra adicionar pedido nela.`; return; }
+  }
   if (!data) { msg.textContent = '⚠️ Escolha a data da rota.'; return; }
   try {
     await push(ref(db, `cps/${cpId}/solicitacoes_geracao`), {
