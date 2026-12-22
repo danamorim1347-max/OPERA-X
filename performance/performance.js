@@ -1140,7 +1140,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         if (!cpIdAtualLocal) { window.location.href = '../index.html'; return; }
         
         atualizarRoleDisplayLocal();
-        await importarSincronizacaoRotas();
+        await importarSincronizacaoRotas(); window.addEventListener('hashchange', importarSincronizacaoRotas); let tentImp=0; const vigiaImp=setInterval(()=>{importarSincronizacaoRotas(); if(++tentImp>15) clearInterval(vigiaImp);},2000);
         
         await carregarConfiguracoes();
         await carregarProdutosBase();
