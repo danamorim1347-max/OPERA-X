@@ -9,6 +9,7 @@
         { id: 'geracao',     rotulo: 'Geração',    icone: 'fa-route',       href: '../geracao/' },
         { id: 'admin',       rotulo: 'Admin',      icone: 'fa-gear',        href: '../admin/' }
     ];
+    if (sessionStorage.getItem('globalRole') !== 'super_admin') modulos = modulos.filter(function (m) { return m.id !== 'admin'; });
     var atual = location.pathname.split('/').filter(Boolean).pop() || 'inicio';
     var nav = document.createElement('nav');
     nav.className = 'opera-nav';
