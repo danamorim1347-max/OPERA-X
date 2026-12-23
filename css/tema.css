@@ -213,71 +213,168 @@ body.com-opera-nav { padding-bottom: 92px; }
 /* ============================================================
    🎄 Tema natalino (dez/2026) — bloco temporário no fim do
    arquivo; remover este bloco volta ao visual normal.
-   ============================================================ */
-:root {
-    --accent: #15803d;
-    --accent-hover: #166534;
-    --accent-2: #b91c1c;
-}
-body.dark-mode, body.tema-escuro {
+   Noite de Natal: fundo verde-pinheiro escuro, neve visível,
+   dourado e vermelho. Dan autorizou mudar o layout todo. */
+:root, body.dark-mode, body.tema-escuro {
+    --bg-primary: #071a12;
+    --bg-secondary: #0d2b1d;
+    --text-primary: #f8fafc;
+    --text-secondary: #b7d3c2;
     --accent: #22c55e;
     --accent-hover: #4ade80;
-    --accent-2: #f87171;
+    --accent-2: #ef4444;
+    --border: rgba(250, 204, 21, .28);
+    --card-shadow: 0 10px 30px -12px rgba(0, 0, 0, .65);
 }
 body {
     background:
-        radial-gradient(1100px 480px at 85% -10%, rgba(185, 28, 28, .14), transparent 60%),
-        radial-gradient(900px 420px at -10% 0%, rgba(21, 128, 61, .16), transparent 55%),
-        radial-gradient(700px 380px at 50% 110%, rgba(217, 119, 6, .10), transparent 60%),
-        var(--bg-primary);
+        radial-gradient(1000px 460px at 88% -8%, rgba(220, 38, 38, .28), transparent 60%),
+        radial-gradient(900px 440px at -8% 0%, rgba(34, 197, 94, .22), transparent 55%),
+        radial-gradient(760px 420px at 50% 112%, rgba(217, 119, 6, .20), transparent 62%),
+        linear-gradient(180deg, #04120c 0%, #0a2e1f 45%, #071a12 100%) !important;
+    background-attachment: fixed !important;
+    color: #f8fafc !important;
 }
-/* Neve caindo (só visual, não bloqueia toque) */
-body::before {
+/* Neve caindo em duas camadas — bem visível no fundo escuro */
+body::before, body::after {
     content: "";
     position: fixed;
     inset: 0;
     z-index: 8000;
     pointer-events: none;
-    opacity: .9;
+}
+body::before {
     background-image:
-        radial-gradient(3px 3px at 20px 30px, #fff 55%, rgba(148,163,184,.45) 70%, transparent 72%),
-        radial-gradient(1.6px 1.6px at 130px 90px, #fff 50%, transparent 51%),
-        radial-gradient(3.4px 3.4px at 70px 160px, #fff 55%, rgba(148,163,184,.45) 70%, transparent 72%),
-        radial-gradient(1.4px 1.4px at 180px 40px, #fff 50%, transparent 51%),
-        radial-gradient(2px 2px at 230px 140px, #fff 50%, transparent 51%);
-    background-size: 260px 220px;
-    animation: opera-neve 14s linear infinite;
+        radial-gradient(4px 4px at 30px 40px, #fff 60%, transparent 62%),
+        radial-gradient(3px 3px at 150px 110px, #fff 60%, transparent 62%),
+        radial-gradient(5px 5px at 90px 190px, #fff 60%, transparent 62%),
+        radial-gradient(3px 3px at 210px 60px, #fff 60%, transparent 62%),
+        radial-gradient(4px 4px at 260px 170px, #fff 60%, transparent 62%),
+        radial-gradient(3px 3px at 60px 260px, #fff 60%, transparent 62%);
+    background-size: 300px 300px;
+    animation: opera-neve 11s linear infinite;
+}
+body::after {
+    opacity: .65;
+    background-image:
+        radial-gradient(2.4px 2.4px at 80px 20px, #fff 60%, transparent 62%),
+        radial-gradient(2px 2px at 190px 150px, #fff 60%, transparent 62%),
+        radial-gradient(2.6px 2.6px at 20px 210px, #fff 60%, transparent 62%),
+        radial-gradient(2px 2px at 250px 90px, #fff 60%, transparent 62%);
+    background-size: 280px 260px;
+    animation: opera-neve 19s linear infinite reverse;
 }
 @keyframes opera-neve {
-    from { background-position: 0 -220px; }
-    to   { background-position: 60px 220px; }
+    from { background-position: 0 -300px; }
+    to   { background-position: 90px 300px; }
 }
-@media print { body::before { display: none !important; } }
-/* Guirlanda no topo dos cabeçalhos */
+@media print { body::before, body::after { display: none !important; } body { background: #fff !important; color: #000 !important; } }
+::selection { background: rgba(220, 38, 38, .45); }
+* { scrollbar-color: rgba(250, 204, 21, .5) transparent; }
+
+/* Cabeçalhos: verde-pinheiro com guirlanda e brilho dourado */
 .header, header, .main-header {
-    border-top: 6px solid transparent;
+    background: linear-gradient(92deg, #052e16 0%, #14532d 55%, #7f1d1d 135%) !important;
+    color: #fff !important;
+    border-top: 7px solid transparent;
     border-image: repeating-linear-gradient(90deg,
-        #b91c1c 0 22px, #d97706 22px 30px,
-        #15803d 30px 52px, #d97706 52px 60px) 1;
+        #dc2626 0 22px, #facc15 22px 30px,
+        #22c55e 30px 52px, #facc15 52px 60px) 1;
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .7), inset 0 -1px 0 rgba(250, 204, 21, .45);
 }
-::selection { background: rgba(185, 28, 28, .28); }
-.btn-primary {
-    background: linear-gradient(135deg, #15803d, #166534 55%, #b91c1c 130%);
-    box-shadow: 0 8px 20px -8px rgba(21, 128, 61, .6);
-}
-.module-card:hover {
-    border-color: rgba(185, 28, 28, .45);
-    box-shadow: 0 2px 4px rgba(15, 23, 42, .06), 0 18px 36px -16px rgba(21, 128, 61, .4);
-}
-.opera-nav a.ativo {
-    background: linear-gradient(135deg, #15803d, #b91c1c 140%);
-    box-shadow: 0 8px 18px -8px rgba(21, 128, 61, .65);
-}
-.opera-nav a:hover { background: rgba(21, 128, 61, .12); }
-input:focus, select:focus, textarea:focus {
-    border-color: #15803d !important;
-    box-shadow: 0 0 0 3px rgba(21, 128, 61, .18);
-}
-tbody tr:hover { background: rgba(21, 128, 61, .06); }
-/* Árvore ao lado do nome no topo e no login */
+.header h1, header h1, .main-header h1, .header h2, header h2, .main-header h2 { color: #fff !important; }
 .logo h1::after, .login-card h1::after { content: " 🎄"; }
+.cp-badge, .role-badge, .user-email {
+    background: rgba(255, 255, 255, .12) !important;
+    color: #fef9c3 !important;
+    border: 1px solid rgba(250, 204, 21, .4);
+}
+
+/* Cards e superfícies em verde escuro com borda dourada */
+.module-card, .metric-card, .status-card, .top-card, .card,
+.modal-content, .modal-confirm-content, .login-card, .blocked-card,
+.escolha-card, .rota-item, .operacao-aba, .compare-card, .stock-card,
+.empty-state, .toast {
+    background: linear-gradient(160deg, rgba(20, 83, 45, .88), rgba(7, 26, 18, .94)) !important;
+    color: #f8fafc !important;
+    border: 1px solid rgba(250, 204, 21, .32) !important;
+    box-shadow: 0 14px 34px -16px rgba(0, 0, 0, .75) !important;
+}
+.module-card:hover, .escolha-card:hover, .rota-card-clicavel:hover {
+    border-color: rgba(239, 68, 68, .75) !important;
+    box-shadow: 0 18px 40px -16px rgba(220, 38, 38, .45) !important;
+}
+h1, h2, h3, h4, .escolha-titulo, .rota-cidade, .metric-value { color: #ffffff !important; }
+.metric-label, .compare-stat-label, .legend-item, .config-label,
+.rota-detalhe, .escolha-desc, .card-header, thead th,
+[style*="color:#64748b"], [style*="color: #64748b"] { color: #b7d3c2 !important; }
+a { color: #fde68a; }
+thead th { border-bottom: 2px solid rgba(250, 204, 21, .4); }
+tbody tr:hover { background: rgba(250, 204, 21, .07) !important; }
+.ranking-table th { background: rgba(20, 83, 45, .9) !important; color: #fef9c3 !important; }
+.ranking-table td { border-bottom-color: rgba(255, 255, 255, .1) !important; color: #f1f5f9; }
+
+/* Botões, filtros e campos */
+.btn-primary {
+    background: linear-gradient(135deg, #dc2626, #991b1b 60%, #14532d 140%) !important;
+    color: #fff !important;
+    box-shadow: 0 10px 24px -10px rgba(220, 38, 38, .8) !important;
+}
+.filter-btn { background: rgba(255, 255, 255, .1) !important; color: #d1fae5 !important; border: 1px solid rgba(250, 204, 21, .3); }
+.filter-btn.active { background: linear-gradient(135deg, #b91c1c, #14532d 150%) !important; color: #fef9c3 !important; }
+input, select, textarea, .config-field, .select-unidade {
+    background: rgba(4, 18, 12, .75) !important;
+    color: #f8fafc !important;
+    border: 1px solid rgba(250, 204, 21, .35) !important;
+}
+input::placeholder, textarea::placeholder { color: #94b8a4 !important; }
+input:focus, select:focus, textarea:focus {
+    border-color: #facc15 !important;
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, .25) !important;
+}
+.modal, .login-overlay, .loading-overlay, .loading-overlay-module { background: rgba(2, 10, 6, .72) !important; }
+
+/* Barra de baixo */
+.opera-nav {
+    background: rgba(5, 32, 20, .92) !important;
+    border: 1px solid rgba(250, 204, 21, .45) !important;
+    box-shadow: 0 18px 40px -14px rgba(0, 0, 0, .8) !important;
+}
+.opera-nav a { color: #b7d3c2 !important; }
+.opera-nav a:hover { color: #fff !important; background: rgba(220, 38, 38, .22) !important; }
+.opera-nav a.ativo {
+    background: linear-gradient(135deg, #dc2626, #14532d 150%) !important;
+    color: #fef9c3 !important;
+    box-shadow: 0 8px 18px -8px rgba(220, 38, 38, .8) !important;
+}
+
+/* ===== Acompanhamento de rotas (tela mais usada) ===== */
+.operacao-aba.active {
+    border: 2px solid #facc15 !important;
+    background: linear-gradient(160deg, rgba(185, 28, 28, .85), rgba(20, 83, 45, .9)) !important;
+    box-shadow: 0 14px 34px -14px rgba(220, 38, 38, .65) !important;
+}
+.escolha-icone { background: linear-gradient(135deg, #dc2626, #14532d 140%) !important; box-shadow: 0 10px 22px -10px rgba(220, 38, 38, .8); }
+.rotas-resumo .metric-card { border-top: 4px solid #facc15 !important; text-align: center; }
+.rotas-resumo .metric-card:nth-child(even) { border-top-color: #dc2626 !important; }
+.rotas-resumo .metric-value { font-size: 1.7rem; color: #fef9c3 !important; text-shadow: 0 2px 12px rgba(250, 204, 21, .35); }
+.rota-dia { color: #fde68a !important; font-size: 1.05rem; text-shadow: 0 2px 10px rgba(0, 0, 0, .6); }
+.rota-dia::before { content: "🎄 "; }
+.rota-cidade { font-size: 1.08rem; }
+.rota-numeros { color: #fef9c3; }
+.rota-falha { color: #fca5a5 !important; }
+[style*="color:#b45309"] { color: #fcd34d !important; }
+.progress-bar { background: rgba(255, 255, 255, .16) !important; border-radius: 99px; overflow: hidden; }
+.progress-fill {
+    background:
+        repeating-linear-gradient(45deg, rgba(255,255,255,.28) 0 8px, transparent 8px 16px),
+        linear-gradient(90deg, #22c55e, #facc15) !important;
+}
+.rota-sucesso {
+    border: 2px solid #facc15 !important;
+    background: linear-gradient(160deg, rgba(22, 101, 52, .95), rgba(5, 46, 22, .95)) !important;
+}
+.rota-falha-card {
+    border: 2px solid #ef4444 !important;
+    background: linear-gradient(160deg, rgba(127, 29, 29, .92), rgba(40, 8, 8, .95)) !important;
+}

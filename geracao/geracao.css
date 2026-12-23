@@ -57,3 +57,14 @@ textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius
 .rota-conf{width:20px;height:20px;accent-color:#4f46e5}
 #rodapeRotas textarea{margin-top:12px}
 .btn-enviar{position:sticky;bottom:12px}
+
+/* 🎄 Tema natalino temporário (dez/2026) — remover junto com o bloco do tema.css */
+body{background:transparent;color:#f8fafc}
+.acao-grande,.acoes label,.cidades label,.cidade-linha,.pedido,.rota-conf{background:linear-gradient(160deg,rgba(20,83,45,.88),rgba(7,26,18,.94));color:#f8fafc;border:1px solid rgba(250,204,21,.32)}
+.acao-grande:hover{border-color:rgba(239,68,68,.75)}
+.cidade-linha:has(.cidade:checked){background:linear-gradient(160deg,rgba(185,28,28,.8),rgba(20,83,45,.9));border-color:#facc15}
+.btn-voltar{background:rgba(255,255,255,.1);color:#fef9c3;border:1px solid rgba(250,204,21,.4)}
+.btn-enviar,.btn-add{background:linear-gradient(90deg,#dc2626,#14532d 150%)}
+.btn-mini,.btn-rota{background:rgba(250,204,21,.16);color:#fde68a}
+.existentes{background:rgba(120,53,15,.55);color:#fef3c7;border-color:#f59e0b}
+.geracao-topo h1,.geracao-topo h2{color:#fff}
