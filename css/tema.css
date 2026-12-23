@@ -209,3 +209,75 @@ body.com-opera-nav { padding-bottom: 92px; }
 
 .opera-nav{transition:transform .35s ease,opacity .35s ease}
 .opera-nav.nav-oculta{transform:translate(-50%,140%);opacity:0;pointer-events:none}
+
+/* ============================================================
+   🎄 Tema natalino (dez/2026) — bloco temporário no fim do
+   arquivo; remover este bloco volta ao visual normal.
+   ============================================================ */
+:root {
+    --accent: #15803d;
+    --accent-hover: #166534;
+    --accent-2: #b91c1c;
+}
+body.dark-mode, body.tema-escuro {
+    --accent: #22c55e;
+    --accent-hover: #4ade80;
+    --accent-2: #f87171;
+}
+body {
+    background:
+        radial-gradient(1100px 480px at 85% -10%, rgba(185, 28, 28, .14), transparent 60%),
+        radial-gradient(900px 420px at -10% 0%, rgba(21, 128, 61, .16), transparent 55%),
+        radial-gradient(700px 380px at 50% 110%, rgba(217, 119, 6, .10), transparent 60%),
+        var(--bg-primary);
+}
+/* Neve caindo (só visual, não bloqueia toque) */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 8000;
+    pointer-events: none;
+    opacity: .55;
+    background-image:
+        radial-gradient(2px 2px at 20px 30px, #fff 50%, transparent 51%),
+        radial-gradient(1.6px 1.6px at 130px 90px, #fff 50%, transparent 51%),
+        radial-gradient(2.4px 2.4px at 70px 160px, #fff 50%, transparent 51%),
+        radial-gradient(1.4px 1.4px at 180px 40px, #fff 50%, transparent 51%),
+        radial-gradient(2px 2px at 230px 140px, #fff 50%, transparent 51%);
+    background-size: 260px 220px;
+    animation: opera-neve 14s linear infinite;
+}
+@keyframes opera-neve {
+    from { background-position: 0 -220px; }
+    to   { background-position: 60px 220px; }
+}
+@media print { body::before { display: none !important; } }
+/* Guirlanda no topo dos cabeçalhos */
+.header, header {
+    border-top: 5px solid transparent;
+    border-image: repeating-linear-gradient(90deg,
+        #b91c1c 0 22px, #d97706 22px 30px,
+        #15803d 30px 52px, #d97706 52px 60px) 1;
+}
+::selection { background: rgba(185, 28, 28, .28); }
+.btn-primary {
+    background: linear-gradient(135deg, #15803d, #166534 55%, #b91c1c 130%);
+    box-shadow: 0 8px 20px -8px rgba(21, 128, 61, .6);
+}
+.module-card:hover {
+    border-color: rgba(185, 28, 28, .45);
+    box-shadow: 0 2px 4px rgba(15, 23, 42, .06), 0 18px 36px -16px rgba(21, 128, 61, .4);
+}
+.opera-nav a.ativo {
+    background: linear-gradient(135deg, #15803d, #b91c1c 140%);
+    box-shadow: 0 8px 18px -8px rgba(21, 128, 61, .65);
+}
+.opera-nav a:hover { background: rgba(21, 128, 61, .12); }
+input:focus, select:focus, textarea:focus {
+    border-color: #15803d !important;
+    box-shadow: 0 0 0 3px rgba(21, 128, 61, .18);
+}
+tbody tr:hover { background: rgba(21, 128, 61, .06); }
+/* Árvore ao lado do nome no topo e no login */
+.logo h1::after, .login-card h1::after { content: " 🎄"; }
