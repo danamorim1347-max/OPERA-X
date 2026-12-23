@@ -352,5 +352,9 @@ tbody tr:hover { background: rgba(21, 128, 61, .06) !important; }
 
 /* Só verde: resquícios azuis/laranja */
 .text-blue-500, .text-blue-600 { color: #15803d !important; }
-.btn-back { color: #166534 !important; }
+.btn-back { color: #14532d !important; background: #dcfce7 !important; border: 1px solid #86efac !important; border-radius: 10px; padding: 6px 12px; }
 .rota-status { background: #dcfce7 !important; color: #166534 !important; border: 1px solid #86efac; }
+
+[style*="color:#b45309"], [style*="color: #b45309"] { color: #15803d !important; }
+.rotas-resumo .metric-card { border-left-color: #16a34a !important; }
+.rotas-resumo .metric-card:nth-child(even) { border-left-color: #14532d !important; }
