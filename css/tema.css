@@ -238,11 +238,11 @@ body::before {
     inset: 0;
     z-index: 8000;
     pointer-events: none;
-    opacity: .55;
+    opacity: .9;
     background-image:
-        radial-gradient(2px 2px at 20px 30px, #fff 50%, transparent 51%),
+        radial-gradient(3px 3px at 20px 30px, #fff 55%, rgba(148,163,184,.45) 70%, transparent 72%),
         radial-gradient(1.6px 1.6px at 130px 90px, #fff 50%, transparent 51%),
-        radial-gradient(2.4px 2.4px at 70px 160px, #fff 50%, transparent 51%),
+        radial-gradient(3.4px 3.4px at 70px 160px, #fff 55%, rgba(148,163,184,.45) 70%, transparent 72%),
         radial-gradient(1.4px 1.4px at 180px 40px, #fff 50%, transparent 51%),
         radial-gradient(2px 2px at 230px 140px, #fff 50%, transparent 51%);
     background-size: 260px 220px;
@@ -254,8 +254,8 @@ body::before {
 }
 @media print { body::before { display: none !important; } }
 /* Guirlanda no topo dos cabeçalhos */
-.header, header {
-    border-top: 5px solid transparent;
+.header, header, .main-header {
+    border-top: 6px solid transparent;
     border-image: repeating-linear-gradient(90deg,
         #b91c1c 0 22px, #d97706 22px 30px,
         #15803d 30px 52px, #d97706 52px 60px) 1;
