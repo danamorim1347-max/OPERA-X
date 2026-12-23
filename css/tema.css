@@ -335,3 +335,17 @@ tbody tr:hover { background: rgba(21, 128, 61, .06) !important; }
 }
 .rota-sucesso { border: 2px solid #16a34a !important; border-left: 5px solid #d97706 !important; background: #f0fdf4 !important; }
 .rota-falha-card { border: 2px solid #dc2626 !important; border-left: 5px solid #991b1b !important; background: #fef2f2 !important; }
+
+/* Cabeçalho do Monitor de Performance (card do topo) */
+.dashboard > .card:first-child {
+    background: linear-gradient(92deg, #14532d 0%, #166534 60%, #991b1b 140%) !important;
+    color: #fff !important;
+    border-top: 7px solid transparent !important;
+    border-image: repeating-linear-gradient(90deg,
+        #dc2626 0 22px, #facc15 22px 30px,
+        #22c55e 30px 52px, #facc15 52px 60px) 1 !important;
+    box-shadow: 0 10px 26px -14px rgba(20, 83, 45, .65) !important;
+}
+.dashboard > .card:first-child h1 { color: #fff !important; }
+.dashboard > .card:first-child h1 span { color: #fde68a !important; }
+.dashboard > .card:first-child p { color: #d1fae5 !important; }
