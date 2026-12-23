@@ -839,7 +839,7 @@ import { carregarBaseProdutos } from "../js/produtos.js";
         // --- Desempenho dos motoristas no periodo ---
         const porMotorista = {}, porCidade = {}, motivos = {};
         let totPed = 0, totEnt = 0, totFal = 0;
-        Object.keys(historico).filter(d => d <= hojeStr).forEach(d => {
+        Object.keys(historico).filter(d => d < hojeStr).forEach(d => {
             (historico[d].rotas || []).forEach(r => {
                 const nome = (r.motorista || 'Sem motorista').trim();
                 const m = porMotorista[nome] = porMotorista[nome] || { rotas: 0, total: 0, entregues: 0, falhas: 0, dias: new Set() };
