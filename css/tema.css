@@ -239,22 +239,22 @@ body::before, body::after {
 }
 body::before {
     background-image:
-        radial-gradient(4.5px 4.5px at 30px 40px, #fff 45%, rgba(125, 170, 205, .75) 68%, transparent 72%),
-        radial-gradient(3.5px 3.5px at 150px 110px, #fff 45%, rgba(125, 170, 205, .75) 68%, transparent 72%),
-        radial-gradient(5.5px 5.5px at 90px 190px, #fff 45%, rgba(125, 170, 205, .75) 68%, transparent 72%),
-        radial-gradient(3.5px 3.5px at 210px 60px, #fff 45%, rgba(125, 170, 205, .75) 68%, transparent 72%),
-        radial-gradient(4.5px 4.5px at 260px 170px, #fff 45%, rgba(125, 170, 205, .75) 68%, transparent 72%),
-        radial-gradient(3.5px 3.5px at 60px 260px, #fff 45%, rgba(125, 170, 205, .75) 68%, transparent 72%);
+        radial-gradient(4.5px 4.5px at 30px 40px, #fff 45%, rgba(96, 150, 200, .9) 68%, transparent 72%),
+        radial-gradient(3.5px 3.5px at 150px 110px, #fff 45%, rgba(96, 150, 200, .9) 68%, transparent 72%),
+        radial-gradient(5.5px 5.5px at 90px 190px, #fff 45%, rgba(96, 150, 200, .9) 68%, transparent 72%),
+        radial-gradient(3.5px 3.5px at 210px 60px, #fff 45%, rgba(96, 150, 200, .9) 68%, transparent 72%),
+        radial-gradient(4.5px 4.5px at 260px 170px, #fff 45%, rgba(96, 150, 200, .9) 68%, transparent 72%),
+        radial-gradient(3.5px 3.5px at 60px 260px, #fff 45%, rgba(96, 150, 200, .9) 68%, transparent 72%);
     background-size: 300px 300px;
     animation: opera-neve 12s linear infinite;
 }
 body::after {
     opacity: .8;
     background-image:
-        radial-gradient(3px 3px at 80px 20px, #fff 45%, rgba(125, 170, 205, .7) 68%, transparent 72%),
-        radial-gradient(2.6px 2.6px at 190px 150px, #fff 45%, rgba(125, 170, 205, .7) 68%, transparent 72%),
-        radial-gradient(3.2px 3.2px at 20px 210px, #fff 45%, rgba(125, 170, 205, .7) 68%, transparent 72%),
-        radial-gradient(2.6px 2.6px at 250px 90px, #fff 45%, rgba(125, 170, 205, .7) 68%, transparent 72%);
+        radial-gradient(3px 3px at 80px 20px, #fff 45%, rgba(96, 150, 200, .85) 68%, transparent 72%),
+        radial-gradient(2.6px 2.6px at 190px 150px, #fff 45%, rgba(96, 150, 200, .85) 68%, transparent 72%),
+        radial-gradient(3.2px 3.2px at 20px 210px, #fff 45%, rgba(96, 150, 200, .85) 68%, transparent 72%),
+        radial-gradient(2.6px 2.6px at 250px 90px, #fff 45%, rgba(96, 150, 200, .85) 68%, transparent 72%);
     background-size: 280px 260px;
     animation: opera-neve 20s linear infinite reverse;
 }
@@ -266,7 +266,7 @@ body::after {
 ::selection { background: rgba(185, 28, 28, .25); }
 
 /* Cabeçalho verde-pinheiro com guirlanda */
-.header, header, .main-header {
+.header, header, .main-header, .module-header, .geracao-topo {
     background: linear-gradient(92deg, #14532d 0%, #166534 60%, #991b1b 140%) !important;
     color: #fff !important;
     border-top: 7px solid transparent;
@@ -275,7 +275,7 @@ body::after {
         #22c55e 30px 52px, #facc15 52px 60px) 1;
     box-shadow: 0 10px 26px -14px rgba(20, 83, 45, .65), inset 0 -2px 0 rgba(250, 204, 21, .55);
 }
-.header h1, header h1, .main-header h1, .header h2, header h2, .main-header h2 { color: #fff !important; }
+.header h1, header h1, .main-header h1, .module-header h1, .geracao-topo h1, .header h2, header h2, .main-header h2, .module-header h2, .geracao-topo h2 { color: #fff !important; }
 .logo h1::after, .login-card h1::after { content: " 🎄"; }
 .cp-badge, .role-badge, .user-email {
     background: rgba(255, 255, 255, .16) !important;
