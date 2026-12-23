@@ -1300,4 +1300,5 @@ import { carregarBaseProdutos } from "../js/produtos.js?v=20261223linha";
         carregarConfiguracoes();
         
         document.getElementById('dashboardContent').style.display = 'block';
+        if (location.hash === '#acompanhamento') window.escolherModoOperacao('rotas');
     });
