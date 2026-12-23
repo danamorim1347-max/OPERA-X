@@ -349,3 +349,8 @@ tbody tr:hover { background: rgba(21, 128, 61, .06) !important; }
 .dashboard > .card:first-child h1 { color: #fff !important; }
 .dashboard > .card:first-child h1 span { color: #bbf7d0 !important; }
 .dashboard > .card:first-child p { color: #d1fae5 !important; }
+
+/* Só verde: resquícios azuis/laranja */
+.text-blue-500, .text-blue-600 { color: #15803d !important; }
+.btn-back { color: #166534 !important; }
+.rota-status { background: #dcfce7 !important; color: #166534 !important; border: 1px solid #86efac; }
