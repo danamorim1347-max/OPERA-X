@@ -592,6 +592,18 @@ import { carregarBaseProdutos } from "../js/produtos.js?v=20261223linha";
         window.setAbaOperacao(aba);
     };
 
+    // Abertura direta pelo card Rotas de hoje (#acompanhamento)
+    if (location.hash === '#acompanhamento') {
+        let tentAcomp = 0;
+        const vigiaAcomp = setInterval(() => {
+            const esc = document.getElementById('escolhaOperacao');
+            if (esc && esc.style.display !== 'none' && document.getElementById('dashboardContent').style.display === 'block') {
+                window.escolherModoOperacao('rotas');
+            }
+            if (++tentAcomp > 20) clearInterval(vigiaAcomp);
+        }, 500);
+    }
+
     window.setAbaOperacao = async function(aba) {
         abaOperacaoAtual = aba;
         document.getElementById('abaOperacao').classList.toggle('active', aba === 'operacao');
