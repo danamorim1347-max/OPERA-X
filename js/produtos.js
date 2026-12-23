@@ -94,6 +94,16 @@ export async function salvarBaseProdutos(db, cpId, produtosNovos) {
     const resumo = { novos, atualizados, total: Object.keys(baseFinal).length, totalFisico: contarComFisico(baseFinal) };
     // Resumo leve: contagem sem baixar a base inteira (Gestao/inicial)
     try { await set(ref(db, `cps/${cpId}/resumo_base`), { total: resumo.total, totalFisico: resumo.totalFisico, atualizadoEm: Date.now() }); } catch (e) {}
+    // Node leve so com produtos disponiveis (EST > 0), para a Gestao
+    // mostrar so disponiveis sem baixar a base inteira (Dan, 23/12/2026).
+    try {
+        const disponiveis = {};
+        for (const [chave, produto] of Object.entries(baseFinal)) {
+            const est = parseFloat(String(produto.EST ?? '0').replace(',', '.'));
+            if (est > 0) disponiveis[produto.COD || chave] = est;
+        }
+        await set(ref(db, `cps/${cpId}/disponiveis`), disponiveis);
+    } catch (e) {}
     cacheBase.delete(cpId);
     return resumo;
 }
