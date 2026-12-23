@@ -96,6 +96,7 @@ document.querySelectorAll('.acao-grande').forEach(btn => btn.onclick = () => {
   carregarRotasExistentes();
 });
 let modoRotas = 'ver';
+window.atualizarContConf = () => { const el=document.getElementById('contConf'); if(el) el.textContent = document.querySelectorAll('.rota-conf:checked').length + ' de ' + document.querySelectorAll('.rota-conf').length + ' selecionadas'; };
 function abrirTelaRotas(modo) {
   modoRotas = modo;
   document.getElementById('tituloRotas').textContent = modo === 'conferencia' ? 'Conferência das rotas' : 'Rotas em preparação';
