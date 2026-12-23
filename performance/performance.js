@@ -706,13 +706,14 @@ import { carregarBaseProdutos } from "../js/produtos.js";
                 <div class="rotas-toolbar">
                     <input type="text" class="config-field" style="flex:1;min-width:180px;" placeholder="Filtrar por cidade, motorista, rota ou status" value="${escapeHtml(rotasBusca)}" oninput="window.buscarRotas(this.value)">
                     <button class="filter-btn ${rotasVisao === 'hoje' ? 'active' : ''}" onclick="window.setVisaoRotas('hoje')">HOJE</button>
+                    <button class="filter-btn ${rotasVisao === 'desempenho' ? 'active' : ''}" onclick="window.setVisaoRotas('desempenho')"><i class="fas fa-trophy"></i> DESEMPENHO</button>
                     <button class="filter-btn ${rotasVisao === 'historico' ? 'active' : ''}" onclick="window.setVisaoRotas('historico')"><i class="fas fa-chart-column"></i> HISTÓRICO</button>
                     <button class="filter-btn" onclick="window.atualizarRotas()"><i class="fas fa-rotate"></i> ATUALIZAR</button>
                 </div>
                 <p id="rotasAtualizadoInfo" style="color:#64748b;font-size:.8rem;margin-bottom:14px;"><i class="fas fa-satellite-dish"></i> ${atualizado}</p>
                 <div id="rotasLista"></div>
             </div>`;
-        if (rotasVisao === 'historico') renderHistorico(); else renderRotasLista();
+        if (rotasVisao === 'historico') renderHistorico(); else if (rotasVisao === 'desempenho') renderDesempenho(); else renderRotasLista();
     }
 
     window.setVisaoRotas = function(v) { rotasVisao = v; renderRotas(); };
@@ -761,10 +762,145 @@ import { carregarBaseProdutos } from "../js/produtos.js";
     }
 
 
+
+    window.setDesempenhoPeriodo = function(d) { historicoPeriodo = d; renderDesempenho(); };
+
+    // Ritmo de uma rota a partir dos retratos do rastreio: entregas na ultima hora
+    function ritmoDosPontos(pontos, agora) {
+        let entregasHora = 0, ultimaEntrega = null, primeiraEntrega = null;
+        const ord = [...pontos].sort((a,b) => String(a.t).localeCompare(String(b.t)));
+        for (let i = 1; i < ord.length; i++) {
+            const dif = (ord[i].entregues || 0) - (ord[i-1].entregues || 0);
+            if (dif > 0) {
+                if (!primeiraEntrega) primeiraEntrega = ord[i].t;
+                ultimaEntrega = ord[i].t;
+                if (agora - new Date(ord[i].t).getTime() <= 3600000) entregasHora += dif;
+            }
+        }
+        // Sem entrega na ultima hora mas com historico no dia: ritmo medio do dia
+        let ritmoMedio = 0;
+        if (primeiraEntrega && ultimaEntrega && ultimaEntrega !== primeiraEntrega) {
+            const horas = (new Date(ultimaEntrega) - new Date(primeiraEntrega)) / 3600000;
+            const totalEnt = Math.max(...ord.map(x => x.entregues || 0));
+            if (horas > 0.25) ritmoMedio = totalEnt / horas;
+        }
+        return { ritmo: entregasHora || Math.round(ritmoMedio), ultimaEntrega };
+    }
+    function fmtTempoRestante(horas) {
+        if (!isFinite(horas) || horas < 0) return '—';
+        const min = Math.round(horas * 60);
+        if (min < 60) return min + ' min';
+        return Math.floor(min / 60) + 'h' + String(min % 60).padStart(2, '0');
+    }
+    function fmtHora(ts) { return new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+
+    async function renderDesempenho() {
+        const lista = document.getElementById('rotasLista');
+        if (!lista) return;
+        lista.innerHTML = '<div class="empty-state"><i class="fas fa-trophy"></i><p>Carregando desempenho...</p></div>';
+        const hojeStr = new Date().toLocaleDateString('en-CA');
+        const limiteStr = new Date(Date.now() - (historicoPeriodo - 1) * 86400000).toLocaleDateString('en-CA');
+        let historico = {}, rastreio = {};
+        try {
+            const snap = await get(query(ref(db, `cps/${cpIdAtualLocal}/rotas_historico`), orderByKey(), startAt(limiteStr), endAt(hojeStr)));
+            historico = snap.val() || {};
+        } catch (e) { console.error(e); }
+        try {
+            const snap = await get(ref(db, `cps/${cpIdAtualLocal}/rotas_rastreio/${hojeStr}`));
+            rastreio = snap.val() || {};
+        } catch (e) { console.error(e); }
+        const agora = Date.now();
+        const rotasHoje = rotasFiltradas();
+
+        // --- Tempo pra concluir cada rota de hoje ---
+        const previsoes = rotasHoje.map(r => {
+            const pontos = Object.values(rastreio[r.id] || {});
+            const { ritmo, ultimaEntrega } = ritmoDosPontos(pontos, agora);
+            const faltam = Number(r.faltam) || 0;
+            const horas = (faltam > 0 && ritmo > 0) ? faltam / ritmo : null;
+            const fim = horas !== null ? agora + horas * 3600000 : null;
+            const paradoMin = ultimaEntrega ? Math.round((agora - new Date(ultimaEntrega).getTime()) / 60000) : null;
+            return { r, ritmo, faltam, horas, fim, ultimaEntrega, paradoMin };
+        }).sort((a,b) => (a.fim ?? Infinity) - (b.fim ?? Infinity));
+        const emAndamento = previsoes.filter(x => x.faltam > 0);
+        const ritmoGeral = previsoes.reduce((s,x) => s + x.ritmo, 0);
+        const faltamGeral = previsoes.reduce((s,x) => s + x.faltam, 0);
+        const fimGeral = emAndamento.reduce((m,x) => x.fim && x.fim > m ? x.fim : m, 0);
+        const paradas = emAndamento.filter(x => x.paradoMin !== null && x.paradoMin >= 45);
+
+        const cardTempo = (x) => `<div class="metric-card rota-card-clicavel" style="border-left-color:#16a34a;">
+            <div class="metric-label">${escapeHtml(x.r.cidade)} · ${escapeHtml(x.r.motorista || '')}</div>
+            <div class="metric-value">${x.faltam === 0 ? 'Concluída 🎉' : (x.horas !== null ? fmtTempoRestante(x.horas) : 'sem ritmo ainda')}</div>
+            <div class="rota-detalhe">${x.faltam} faltam · ritmo ${x.ritmo}/h${x.fim ? ` · termina ~<strong>${fmtHora(x.fim)}</strong>` : ''}</div>
+            <div class="rota-detalhe">${escapeHtml(x.r.status || '')}${x.ultimaEntrega ? ` · última entrega ${fmtHora(x.ultimaEntrega)}` : ''}</div>
+            ${x.paradoMin !== null && x.paradoMin >= 45 && x.faltam > 0 ? `<div class="rota-falha">⚠️ sem entregar há ${x.paradoMin} min</div>` : ''}
+        </div>`;
+
+        // --- Desempenho dos motoristas no periodo ---
+        const porMotorista = {}, porCidade = {}, motivos = {};
+        let totPed = 0, totEnt = 0, totFal = 0;
+        Object.keys(historico).filter(d => d <= hojeStr).forEach(d => {
+            (historico[d].rotas || []).forEach(r => {
+                const nome = (r.motorista || 'Sem motorista').trim();
+                const m = porMotorista[nome] = porMotorista[nome] || { rotas: 0, total: 0, entregues: 0, falhas: 0, dias: new Set() };
+                m.rotas++; m.total += r.total || 0; m.entregues += r.entregues || 0; m.falhas += r.falhas || 0; m.dias.add(d);
+                const c = porCidade[r.cidade] = porCidade[r.cidade] || { rotas: 0, total: 0, entregues: 0, falhas: 0 };
+                c.rotas++; c.total += r.total || 0; c.entregues += r.entregues || 0; c.falhas += r.falhas || 0;
+                (r.falhasDetalhe || []).forEach(f => { const k = (f.status || 'Sem motivo').trim(); motivos[k] = (motivos[k] || 0) + 1; });
+                totPed += r.total || 0; totEnt += r.entregues || 0; totFal += r.falhas || 0;
+            });
+        });
+        const hojeMot = {};
+        previsoes.forEach(x => {
+            const nome = (x.r.motorista || 'Sem motorista').trim();
+            const h = hojeMot[nome] = hojeMot[nome] || { faltam: 0, ritmo: 0, fim: 0 };
+            h.faltam += x.faltam; h.ritmo += x.ritmo; if (x.fim && x.fim > h.fim) h.fim = x.fim;
+        });
+        const ranking = Object.entries(porMotorista)
+            .map(([nome, m]) => ({ nome, ...m, pct: m.total ? Math.round(m.entregues / m.total * 100) : 0 }))
+            .sort((a,b) => b.pct - a.pct || b.entregues - a.entregues);
+        const medalha = ['🥇','🥈','🥉'];
+        const cardMotorista = (m, i) => {
+            const h = hojeMot[m.nome];
+            return `<div class="metric-card" style="border-left-color:#16a34a;">
+            <div class="metric-label">${medalha[i] || '🚚'} ${escapeHtml(m.nome)}</div>
+            <div class="metric-value">${m.pct}% entregue</div>
+            <div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:${m.pct}%;"></div></div>
+            <div class="rota-detalhe">${m.entregues}/${m.total} pedidos · ${m.rotas} rota(s) em ${m.dias.size} dia(s) · média ${m.rotas ? Math.round(m.total / m.rotas) : 0} pedidos/rota</div>
+            <div class="rota-detalhe">${m.falhas ? `<span class="rota-falha">${m.falhas} falha(s)</span>` : 'sem falhas 🎉'}${h ? ` · hoje: faltam ${h.faltam} · ritmo ${h.ritmo}/h${h.fim ? ` · termina ~<strong>${fmtHora(h.fim)}</strong>` : ''}` : ''}</div>
+        </div>`; };
+        const topCidades = Object.entries(porCidade).filter(([,c]) => c.falhas > 0)
+            .sort((a,b) => b[1].falhas - a[1].falhas).slice(0, 5);
+        const topMotivos = Object.entries(motivos).sort((a,b) => b[1] - a[1]).slice(0, 5);
+        const pctGeral = totPed ? Math.round(totEnt / totPed * 100) : 0;
+
+        lista.innerHTML = `
+            <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+                <button class="filter-btn ${historicoPeriodo === 7 ? 'active' : ''}" onclick="window.setDesempenhoPeriodo(7)">7 DIAS</button>
+                <button class="filter-btn ${historicoPeriodo === 30 ? 'active' : ''}" onclick="window.setDesempenhoPeriodo(30)">30 DIAS</button>
+            </div>
+            <div class="rotas-resumo">
+                <div class="metric-card"><div class="metric-label">FALTAM HOJE</div><div class="metric-value">${faltamGeral}</div></div>
+                <div class="metric-card"><div class="metric-label">RITMO GERAL</div><div class="metric-value">${ritmoGeral}/h</div></div>
+                <div class="metric-card"><div class="metric-label">TODAS TERMINAM ~</div><div class="metric-value">${faltamGeral === 0 ? '🎉' : (fimGeral ? fmtHora(fimGeral) : '—')}</div></div>
+                <div class="metric-card"><div class="metric-label">ROTAS PARADAS</div><div class="metric-value">${paradas.length}</div></div>
+                <div class="metric-card"><div class="metric-label">% ENTREGUE (${historicoPeriodo}D)</div><div class="metric-value">${pctGeral}%</div></div>
+                <div class="metric-card"><div class="metric-label">FALHAS (${historicoPeriodo}D)</div><div class="metric-value">${totFal}</div></div>
+            </div>
+            <div class="rota-dia">⏱️ Tempo pra concluir cada rota (hoje)</div>
+            <div class="rotas-motoristas">${previsoes.map(cardTempo).join('') || '<p class="rota-detalhe">Nenhuma rota hoje ainda.</p>'}</div>
+            <div class="rota-dia">🏆 Desempenho dos motoristas (${historicoPeriodo} dias)</div>
+            <div class="rotas-motoristas">${ranking.map(cardMotorista).join('') || '<p class="rota-detalhe">Sem histórico ainda — começa a contar a partir das sincronizações.</p>'}</div>
+            ${topCidades.length ? `<div class="rota-dia">📍 Cidades com mais falhas (${historicoPeriodo} dias)</div>` +
+                topCidades.map(([nome, c]) => `<div class="rota-item"><strong>${escapeHtml(nome)}</strong><span><span class="rota-falha">${c.falhas} falha(s)</span> · ${c.entregues}/${c.total} entregues (${c.total ? Math.round(c.entregues / c.total * 100) : 0}%) · ${c.rotas} rota(s)</span></div>`).join('') : ''}
+            ${topMotivos.length ? `<div class="rota-dia">⚠️ Motivos de falha (${historicoPeriodo} dias)</div>` +
+                topMotivos.map(([motivo, n]) => `<div class="rota-item"><strong>${escapeHtml(motivo)}</strong><span>${n}x</span></div>`).join('') : ''}`;
+    }
+
     async function renderRastreio(rotas) {
         const box = document.getElementById('rastreioMotoristas');
         if (!box) return;
-        const hoje = new Date().toISOString().slice(0,10);
+        const hoje = new Date().toLocaleDateString('en-CA');
         let rastreio = {};
         try { const snap = await get(ref(db, `cps/${cpIdAtualLocal}/rotas_rastreio/${hoje}`)); rastreio = snap.val() || {}; } catch (e) { console.error(e); }
         const porMotorista = {};
