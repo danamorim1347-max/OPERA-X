@@ -6,7 +6,7 @@ const IMGBB_API_KEY = '';
     import { getDatabase, ref, get, set, onValue, update, push, query, orderByKey, startAt, endAt } from "firebase/database";
     import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
 import { firebaseConfig } from "../js/firebase-config.js";
-import { carregarBaseProdutos } from "../js/produtos.js";
+import { carregarBaseProdutos } from "../js/produtos.js?v=20261223linha";
     
     // Firebase configuration
         

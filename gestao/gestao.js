@@ -3,7 +3,7 @@ import { initializeApp } from "firebase/app";
     import { getDatabase, ref, get, set, update, remove, onValue, push, query, orderByChild, equalTo } from "firebase/database";
     import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
 import { firebaseConfig } from "../js/firebase-config.js";
-import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos, carregarResumoBase } from "../js/produtos.js";
+import { produtosDasLinhas, salvarBaseProdutos, carregarBaseProdutos, carregarResumoBase } from "../js/produtos.js?v=20261223linha";
     
     // Firebase configuration
         

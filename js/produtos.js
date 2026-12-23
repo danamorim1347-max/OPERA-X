@@ -37,8 +37,8 @@ export function produtosDasLinhas(rows) {
     const cDesc = achar(['desc material', 'descrição', 'descricao', 'nome', 'produto'], 1);
     const cEstacao = achar(['estacao', 'estação', 'rua'], 4);
     const cRack = achar(['rack', 'rck'], 5);
-    const cLinha = achar(['linha prod', 'linha'], 6);
-    const cColuna = achar(['coluna prod', 'coluna'], 7);
+    const cLinha = achar(['linha prod alocado', 'linha prod'], 6); // nunca 'linha' generico: pegaria Cod Linha Separacao (2232)
+    const cColuna = achar(['coluna prod alocado', 'coluna prod'], 7);
     const cFisico = achar(['total físico', 'total fisico', 'físico', 'fisico'], 8);
     const cDisponivel = achar(['disponível', 'disponivel'], 10);
     for (let i = 1; i < rows.length; i++) {
