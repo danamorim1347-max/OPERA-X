@@ -65,3 +65,7 @@ textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius
 .cidade-linha:has(.cidade:checked){background:#eaf5ec;border-color:#15803d}
 .btn-enviar,.btn-add{background:linear-gradient(90deg,#15803d,#14532d 160%)}
 .btn-mini,.btn-rota{background:#eaf5ec;color:#166534}
+
+/* icones verdes tour */
+.acao .icone,.acao i{color:#16a34a !important;}
+.acao{border-top:4px solid #16a34a;}

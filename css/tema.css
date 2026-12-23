@@ -375,3 +375,21 @@ tbody tr:hover { background: rgba(21, 128, 61, .06) !important; }
 .btn-login{background:linear-gradient(135deg,#16a34a,#14532d) !important;padding:16px !important;font-size:1.05rem !important;letter-spacing:1px;margin-top:6px;}
 .btn-login:hover{box-shadow:0 12px 24px -8px rgba(22,163,74,.6) !important;}
 .login-rodape{color:#9ca3af;font-size:.78rem;margin:18px 0 0 !important;}
+
+/* ===== Melhorias do tour 23/12/2026 ===== */
+.opera-nav{overflow-x:auto !important;scrollbar-width:none;}
+.opera-nav a{flex:1 1 0 !important;min-width:0 !important;padding:8px 2px !important;}
+.opera-nav a span{font-size:.62rem !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.opera-nav a i{font-size:1.05rem !important;}
+@media (max-width:700px){
+  .main-header,.module-header{padding:10px 14px !important;}
+  .main-header h1,.module-header h1{font-size:1.15rem !important;}
+  .header-container{flex-wrap:wrap;gap:6px;}
+  .user-email{display:none !important;}
+  .module-card{padding:16px 14px !important;}
+}
+body::before,body::after{z-index:1 !important;opacity:.55;}
+.card,.module-card,.pedido,.rota-card,canvas{position:relative;z-index:2;}
+.btn-logout{background:transparent !important;color:#b91c1c !important;border:1.5px solid #fca5a5 !important;padding:7px 12px !important;font-size:.85rem !important;}
+button:disabled{opacity:.45 !important;cursor:not-allowed !important;pointer-events:none;}
+.cp-badge,.role-badge{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}

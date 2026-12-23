@@ -767,6 +767,8 @@ import { carregarBaseProdutos } from "../js/produtos.js?v=20261223linha";
                 <div class="stat-card"><div class="stat-label">FALHAS</div><div class="stat-value">${totFal}</div></div>
                 <div class="stat-card"><div class="stat-label">% ENTREGUE</div><div class="stat-value">${pct}%</div></div>
             </div>
+            <h4 style="margin:16px 0 8px;">Por dia</h4>
+            ${noPeriodo.map(d => { const rs = historicoDados[d].rotas || []; const tp = rs.reduce((a,r)=>a+(r.total||0),0), te = rs.reduce((a,r)=>a+(r.entregues||0),0), tf = rs.reduce((a,r)=>a+(r.falhas||0),0); return `<div class="rota-item" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>${d.split('-').reverse().join('/')}</strong><span>${rs.length} rota(s) · ${te}/${tp} entregues (${tp?Math.round(te/tp*100):0}%) · <span style="color:#dc2626;">${tf} falha(s)</span></span></div>`; }).join('')}
             ${tabela('Por motorista', porMotorista)}
             ${tabela('Por cidade', porCidade)}
             <h4 style="margin:16px 0 8px;">Resumo do último dia (${dias[0].split('-').reverse().join('/')})</h4>

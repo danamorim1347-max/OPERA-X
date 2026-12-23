@@ -39,6 +39,8 @@ function preSelecionarMotoristas() {
     chk.checked = acaoEscolhida === 'adicionar_pendentes' ? false : !!motoristaDoCronograma(chk.value, data);
   });
 }
+const buscaCid = document.getElementById('buscaCidade');
+if (buscaCid) buscaCid.addEventListener('input', () => { const q = buscaCid.value.toLowerCase(); document.querySelectorAll('.cidade-linha').forEach(l => { l.style.display = l.querySelector('.cidade').value.toLowerCase().includes(q) ? '' : 'none'; }); });
 document.getElementById('btnTodas').onclick = () => document.querySelectorAll('.cidade').forEach(i => i.checked = true);
 document.getElementById('btnNenhuma').onclick = () => document.querySelectorAll('.cidade').forEach(i => i.checked = false);
 const amanha = new Date(); amanha.setDate(amanha.getDate() + 1);
@@ -68,6 +70,7 @@ async function carregarRotasExistentes() {
     if (rota) {
       if (!selo) { selo = document.createElement('span'); selo.className = 'selo-rota'; linha.appendChild(selo); }
       selo.textContent = `rota ${rota.id} · ${rota.status || ''} · ${rota.total} pacotes`;
+      const selMot = linha.querySelector('.motorista'); if (selMot && rota.motorista) selMot.value = rota.motorista;
       if (acaoEscolhida === 'gerar_rotas') chk.checked = false; // nao criar outra por cima
       // Adicionar so em rota em preparacao: em transito/enviada nunca vem marcada
       if (acaoEscolhida === 'adicionar_pendentes') chk.checked = /prepara|processamento|sequenciamento/i.test(rota.status || '');
@@ -136,7 +139,7 @@ async function carregarRotasData(dataStr) {
     const outras = rotas.filter(r => /conclu|finaliz/i.test(r.status || ''));
     const cardRota = r => `
       <div class="pedido rota-flex">
-        <div class="topo"><strong>${modoRotas === 'conferencia' ? `<label class="chk-rota"><input type="checkbox" class="rota-conf" value="${r.cidade}" data-motorista="${r.motorista || ''}" checked> ${r.cidade} · Rota ${r.id}</label>` : `${r.cidade} · Rota ${r.id}`}</strong><span class="status st-executando">${r.status || ''}</span></div>
+        <div class="topo"><strong>${modoRotas === 'conferencia' ? `<label class="chk-rota"><input type="checkbox" class="rota-conf" value="${r.cidade}" data-motorista="${r.motorista || ''}" onchange="atualizarContConf()"> ${r.cidade} · Rota ${r.id}</label>` : `${r.cidade} · Rota ${r.id}`}</strong><span class="status st-executando">${r.status || ''}</span></div>
         <div>${r.motorista || ''} · ${r.entregues}/${r.total} entregues · faltam ${r.faltam ?? Math.max(0,(r.total||0)-(r.entregues||0)-(r.falhas||0))} · ${r.falhas} falha(s)</div>
         <div class="acoes-rota">
           ${!/prepara|processamento|sequenciamento/i.test(r.status || '') ? '' : `<button class="btn-add" onclick="location.hash='adicionar=${encodeURIComponent(r.cidade)}&data=${dataStr}';location.reload()">➕ Adicionar pedidos</button>`}
@@ -149,14 +152,16 @@ async function carregarRotasData(dataStr) {
       (dados.atualizadoEm ? `<small>Atualizado em ${new Date(dados.atualizadoEm).toLocaleString('pt-BR')}</small>` : '');
     const rodape = document.getElementById('rodapeRotas');
     if (modoRotas === 'conferencia') {
-      rodape.innerHTML = `<textarea id="obsConf" rows="2" placeholder="Observação (opcional)"></textarea>
+      rodape.innerHTML = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="btn-rota" onclick="document.querySelectorAll('.rota-conf').forEach(i=>i.checked=true);atualizarContConf()">Marcar todas</button><button type="button" class="btn-rota" onclick="document.querySelectorAll('.rota-conf').forEach(i=>i.checked=false);atualizarContConf()">Desmarcar</button><strong id="contConf"></strong></div><textarea id="obsConf" rows="2" placeholder="Observação (opcional)"></textarea>
         <button class="btn-enviar" id="btnEnviarConf"><i class="fas fa-magnifying-glass"></i> Enviar conferência pra Ferramenta</button>
         <p id="msgConf" class="msg"></p>`;
+      window.atualizarContConf();
       document.getElementById('btnEnviarConf').onclick = async () => {
         const marcadas = [...document.querySelectorAll('.rota-conf:checked')];
         const msg = document.getElementById('msgConf');
         if (!marcadas.length) { msg.textContent = '⚠️ Marque pelo menos uma rota.'; return; }
         const cidades = marcadas.map(i => i.value);
+        if (!confirm('Conferir ' + cidades.length + ' rota(s): ' + cidades.join(', ') + '?')) return;
         const data = document.getElementById('dataVerRotas').value;
         try {
           await push(ref(db, `cps/${cpId}/solicitacoes_geracao`), {

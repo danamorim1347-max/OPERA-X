@@ -6,7 +6,7 @@
 <title>OPERA X | Geração de rotas e pedidos</title>
 <script type="importmap">{"imports":{"firebase/app":"https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js","firebase/database":"https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js","firebase/auth":"https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js"}}</script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="../css/tema.css?v=20261223verde3">
+<link rel="stylesheet" href="../css/tema.css?v=20261223tour">
 <link rel="stylesheet" href="geracao.css">
 <link rel="icon" type="image/svg+xml" href="../icon.svg?v=verde">
 <meta name="theme-color" content="#14532d">
@@ -38,7 +38,7 @@
       <label class="campo">Data da rota <input type="date" id="dataRota"></label>
       <div id="rotasExistentes"></div>
       <div class="cidades-topo"><h3>Cidades</h3>
-        <div><button class="btn-mini" id="btnTodas">Marcar todas</button>
+        <input id="buscaCidade" type="search" placeholder="🔎 Buscar cidade..." style="width:100%;padding:12px;border:2px solid #d1d5db;border-radius:12px;margin-bottom:8px;font-size:1rem"><div><button class="btn-mini" id="btnTodas">Marcar todas</button>
         <button class="btn-mini" id="btnNenhuma">Limpar</button></div>
       </div>
       <div class="cidades" id="cidades"></div>
@@ -55,6 +55,6 @@
     <section class="card"><h2 id="tituloRotas">Rotas</h2><label class="campo">Data <input type="date" id="dataVerRotas"></label><div id="listaRotas"><p class="vazio">Carregando...</p></div><div id="rodapeRotas"></div></section>
   </section>
 </main>
-<script type="module" src="geracao.js?v=20261222e"></script>
+<script type="module" src="geracao.js?v=20261223tour"></script>
 </body>
 </html>
