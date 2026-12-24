@@ -846,7 +846,7 @@ import { carregarBaseProdutos } from "../js/produtos.js?v=20261223linha";
             <div class="metric-label">${escapeHtml(x.r.cidade)} · ${escapeHtml(x.r.motorista || '')}</div>
             <div class="metric-value">${x.faltam === 0 ? 'Concluída 🎉' : (x.horas !== null ? fmtTempoRestante(x.horas) : 'sem ritmo ainda')}</div>
             <div class="rota-detalhe">${x.faltam} faltam · ritmo ${x.ritmo}/h${x.fim ? ` · termina ~<strong>${fmtHora(x.fim)}</strong>` : ''}</div>
-            <div class="rota-detalhe">${escapeHtml(x.r.status || '')}${x.ultimaEntrega ? ` · última entrega ${fmtHora(x.ultimaEntrega)}` : ''}</div>
+            <div class="rota-detalhe">${escapeHtml(x.r.status || '')}${x.ultimaEntrega ? ` · última entrega vista ~${fmtHora(x.ultimaEntrega)}` : ''}</div>
             ${x.paradoMin !== null && x.paradoMin >= 45 && x.faltam > 0 ? `<div class="rota-falha">⚠️ sem entregar há ${x.paradoMin} min</div>` : ''}
         </div>`;
 
@@ -923,18 +923,20 @@ import { carregarBaseProdutos } from "../js/produtos.js?v=20261223linha";
             porMotorista[nome] = porMotorista[nome] || { faltam: 0, pontos: [] };
             porMotorista[nome].faltam += Number(r.faltam) || 0;
             const pontos = Object.values(rastreio[r.id] || {}).sort((a,b) => a.t.localeCompare(b.t));
-            pontos.forEach(p => porMotorista[nome].pontos.push(p));
+            porMotorista[nome].rotasPontos = porMotorista[nome].rotasPontos || [];
+            porMotorista[nome].rotasPontos.push(pontos);
         }
         const agora = Date.now();
         box.innerHTML = Object.entries(porMotorista).map(([nome, m]) => {
-            const pontos = m.pontos.sort((a,b) => a.t.localeCompare(b.t));
-            // ritmo: entregas na ultima hora (soma dos aumentos entre retratos)
+            // ritmo e ultima entrega POR ROTA (nao misturar retratos de rotas diferentes)
             let entregasHora = 0, ultimaEntrega = null;
-            for (let i = 1; i < pontos.length; i++) {
-                const dif = (pontos[i].entregues || 0) - (pontos[i-1].entregues || 0);
-                if (dif > 0) {
-                    ultimaEntrega = pontos[i].t;
-                    if (agora - new Date(pontos[i].t).getTime() <= 3600000) entregasHora += dif;
+            for (const pontos of (m.rotasPontos || [])) {
+                for (let i = 1; i < pontos.length; i++) {
+                    const dif = (pontos[i].entregues || 0) - (pontos[i-1].entregues || 0);
+                    if (dif > 0) {
+                        if (!ultimaEntrega || pontos[i].t > ultimaEntrega) ultimaEntrega = pontos[i].t;
+                        if (agora - new Date(pontos[i].t).getTime() <= 3600000) entregasHora += dif;
+                    }
                 }
             }
             const ritmo = entregasHora; // entregas/hora na ultima hora
@@ -949,7 +951,7 @@ import { carregarBaseProdutos } from "../js/produtos.js?v=20261223linha";
                 ? `<span style="color:#dc2626;font-weight:700;">⚠️ sem entregar há ${paradoMin} min</span>` : '';
             return `<div class="rota-item" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
                 <strong>${escapeHtml(nome)}</strong>
-                <span>ritmo <strong>${ritmo}/h</strong> · faltam ${m.faltam} · previsão de término <strong>${previsao}</strong>${ultimaEntrega ? ` · última entrega ${new Date(ultimaEntrega).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}` : ''} ${alerta}</span>
+                <span>ritmo <strong>${ritmo}/h</strong> · faltam ${m.faltam} · previsão de término <strong>${previsao}</strong>${ultimaEntrega ? ` · última entrega vista ~${new Date(ultimaEntrega).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}` : ''} ${alerta}</span>
             </div>`;
         }).join('') || '<p style="color:#64748b;font-size:.85rem;">Rastreio começa a partir da próxima sincronização.</p>';
     }
