@@ -985,7 +985,7 @@ import { carregarBaseProdutos } from "../js/produtos.js?v=20261223linha";
             m.total += Number(r.total) || 0; m.entregues += Number(r.entregues) || 0;
             m.faltam += Number(r.faltam) || 0; m.falhas += Number(r.falhas) || 0;
         }
-        html += `<div class="rota-dia">Motoristas de hoje</div><div class="rotas-motoristas">` +
+        html += `<div class="rota-dia">Rotas de hoje</div><div class="rotas-motoristas">` +
             Object.entries(porMotorista).map(([nome, m]) => {
                 const percM = m.total ? Math.round(m.entregues / m.total * 100) : 0;
                 const chaveM = 'motorista-' + nome;
