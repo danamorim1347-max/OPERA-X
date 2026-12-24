@@ -844,9 +844,9 @@ import { carregarBaseProdutos } from "../js/produtos.js?v=20261223linha";
 
         const cardTempo = (x) => `<div class="metric-card rota-card-clicavel" style="border-left-color:#16a34a;">
             <div class="metric-label">${escapeHtml(x.r.cidade)} · ${escapeHtml(x.r.motorista || '')}</div>
-            <div class="metric-value">${x.faltam === 0 ? 'Concluída 🎉' : (x.horas !== null ? fmtTempoRestante(x.horas) : 'sem ritmo ainda')}</div>
-            <div class="rota-detalhe">${x.faltam} faltam · ritmo ${x.ritmo}/h${x.fim ? ` · termina ~<strong>${fmtHora(x.fim)}</strong>` : ''}</div>
-            <div class="rota-detalhe">${escapeHtml(x.r.status || '')}${x.ultimaEntrega ? ` · última entrega vista ~${fmtHora(x.ultimaEntrega)}` : ''}</div>
+            <div class="metric-value">${x.faltam === 0 ? 'Concluída 🎉' : (x.horas !== null ? fmtTempoRestante(x.horas) : 'começando agora')}</div>
+            <div class="rota-detalhe">faltam ${x.faltam} · entregou ${x.ritmo} na última hora${x.fim ? ` · deve terminar umas <strong>${fmtHora(x.fim)}</strong>` : ''}</div>
+            <div class="rota-detalhe">${escapeHtml(x.r.status || '')}${x.ultimaEntrega ? ` · última entrega por volta das ${fmtHora(x.ultimaEntrega)}` : ''}</div>
             ${x.paradoMin !== null && x.paradoMin >= 45 && x.faltam > 0 ? `<div class="rota-falha">⚠️ sem entregar há ${x.paradoMin} min</div>` : ''}
         </div>`;
 
@@ -881,7 +881,7 @@ import { carregarBaseProdutos } from "../js/produtos.js?v=20261223linha";
             <div class="metric-value">${m.pct}% entregue</div>
             <div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:${m.pct}%;"></div></div>
             <div class="rota-detalhe">${m.entregues}/${m.total} pedidos · ${m.rotas} rota(s) em ${m.dias.size} dia(s) · média ${m.rotas ? Math.round(m.total / m.rotas) : 0} pedidos/rota</div>
-            <div class="rota-detalhe">${m.falhas ? `<span class="rota-falha">${m.falhas} falha(s)</span>` : 'sem falhas 🎉'}${h ? ` · hoje: faltam ${h.faltam} · ritmo ${h.ritmo}/h${h.fim ? ` · termina ~<strong>${fmtHora(h.fim)}</strong>` : ''}` : ''}</div>
+            <div class="rota-detalhe">${m.falhas ? `<span class="rota-falha">${m.falhas} falha(s)</span>` : 'sem falhas 🎉'}${h ? ` · hoje: faltam ${h.faltam} · entregou ${h.ritmo} na última hora${h.fim ? ` · deve terminar umas <strong>${fmtHora(h.fim)}</strong>` : ''}` : ''}</div>
         </div>`; };
         const topCidades = Object.entries(porCidade).filter(([,c]) => c.falhas > 0)
             .sort((a,b) => b[1].falhas - a[1].falhas).slice(0, 5);
@@ -895,7 +895,7 @@ import { carregarBaseProdutos } from "../js/produtos.js?v=20261223linha";
             </div>
             <div class="rotas-resumo">
                 <div class="metric-card"><div class="metric-label">FALTAM HOJE</div><div class="metric-value">${faltamGeral}</div></div>
-                <div class="metric-card"><div class="metric-label">RITMO GERAL</div><div class="metric-value">${ritmoGeral}/h</div></div>
+                <div class="metric-card"><div class="metric-label">ENTREGAS NA ÚLTIMA HORA</div><div class="metric-value">${ritmoGeral}</div></div>
                 <div class="metric-card"><div class="metric-label">TODAS TERMINAM ~</div><div class="metric-value">${faltamGeral === 0 ? '🎉' : (fimGeral ? fmtHora(fimGeral) : '—')}</div></div>
                 <div class="metric-card"><div class="metric-label">ROTAS PARADAS</div><div class="metric-value">${paradas.length}</div></div>
                 <div class="metric-card"><div class="metric-label">% ENTREGUE (${historicoPeriodo}D)</div><div class="metric-value">${pctGeral}%</div></div>
@@ -951,7 +951,7 @@ import { carregarBaseProdutos } from "../js/produtos.js?v=20261223linha";
                 ? `<span style="color:#dc2626;font-weight:700;">⚠️ sem entregar há ${paradoMin} min</span>` : '';
             return `<div class="rota-item" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
                 <strong>${escapeHtml(nome)}</strong>
-                <span>ritmo <strong>${ritmo}/h</strong> · faltam ${m.faltam} · previsão de término <strong>${previsao}</strong>${ultimaEntrega ? ` · última entrega vista ~${new Date(ultimaEntrega).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}` : ''} ${alerta}</span>
+                <span>entregou <strong>${ritmo} na última hora</strong> · faltam ${m.faltam} · deve terminar umas <strong>${previsao}</strong>${ultimaEntrega ? ` · última entrega por volta das ${new Date(ultimaEntrega).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}` : ''} ${alerta}</span>
             </div>`;
         }).join('') || '<p style="color:#64748b;font-size:.85rem;">Rastreio começa a partir da próxima sincronização.</p>';
     }
@@ -973,7 +973,7 @@ import { carregarBaseProdutos } from "../js/produtos.js?v=20261223linha";
         ];
         let html = `<div class="rotas-resumo">${cartoes.map(([rotulo, valor, cor]) =>
             `<div class="metric-card" style="border-left-color:${cor};"><div class="metric-label">${rotulo}</div><div class="metric-value">${valor}</div></div>`).join('')}</div>`;
-        html += `<div class="rota-dia">Rastreio por motorista (ritmo das entregas)</div><div id="rastreioMotoristas"><p style="color:#64748b;font-size:.85rem;">Calculando ritmo...</p></div>`;
+        html += `<div class="rota-dia">Como cada motorista está indo</div><div id="rastreioMotoristas"><p style="color:#64748b;font-size:.85rem;">Carregando...</p></div>`;
         setTimeout(() => renderRastreio(rotas), 0);
         // Dash por motorista (rotas do dia)
         const porMotorista = {};
