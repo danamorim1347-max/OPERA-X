@@ -6,26 +6,26 @@
 <title>OPERA X | Geração de rotas e pedidos</title>
 <script type="importmap">{"imports":{"firebase/app":"https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js","firebase/database":"https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js","firebase/auth":"https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js"}}</script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="../css/tema.css?v=20261223tour">
-<link rel="stylesheet" href="geracao.css">
-<link rel="icon" type="image/svg+xml" href="../icon.svg?v=verde">
+<link rel="stylesheet" href="../css/tema.css?v=20261227anonovo">
+<link rel="stylesheet" href="geracao.css?v=20261227anonovo">
+<link rel="icon" type="image/svg+xml" href="../icon.svg?v=dourado">
 <meta name="theme-color" content="#14532d">
 </head>
 <body>
 <header class="geracao-topo">
   <button class="btn-voltar" id="btnVoltar"><i class="fas fa-arrow-left"></i> Voltar</button>
-  <img src="../icon.svg" alt="OPERA X">
+  <img src="../icon.svg?v=dourado" alt="OPERA X">
   <div><h1>Geração de rotas e pedidos</h1><p>Escolha o que fazer — a Ferramenta executa</p></div>
 </header>
 <main>
   <section id="telaAcoes">
     <div class="acoes-grandes">
-      <button class="acao-grande" data-acao="gerar_pedidos"><i class="fas fa-boxes-stacked"></i><strong>Gerar pedidos</strong><span>Lotes de separação no VD+</span></button>
-      <button class="acao-grande" data-acao="gerar_rotas"><i class="fas fa-route"></i><strong>Gerar rotas</strong><span>Rotas na Plataforma Logística</span></button>
-      <button class="acao-grande" data-acao="adicionar_pendentes"><i class="fas fa-plus"></i><strong>Adicionar pedidos</strong><span>Pendentes nas rotas abertas</span></button>
-      <button class="acao-grande" data-acao="enviar_motoristas"><i class="fas fa-paper-plane"></i><strong>Enviar rotas</strong><span>Pros motoristas selecionados</span></button>
-      <button class="acao-grande" id="btnVerRotas"><i class="fas fa-list-check"></i><strong>Ver rotas</strong><span>Rotas em preparação + adicionar pedidos</span></button>
-      <button class="acao-grande" id="btnConferencia"><i class="fas fa-magnifying-glass"></i><strong>Conferência</strong><span>Conferir as rotas, sem mexer</span></button>
+      <button class="acao-grande" data-acao="gerar_pedidos" data-permissao="geracao.gerar_pedidos"><i class="fas fa-boxes-stacked"></i><strong>Gerar pedidos</strong><span>Lotes de separação no VD+</span></button>
+      <button class="acao-grande" data-acao="gerar_rotas" data-permissao="geracao.gerar_rotas"><i class="fas fa-route"></i><strong>Gerar rotas</strong><span>Rotas na Plataforma Logística</span></button>
+      <button class="acao-grande" data-acao="adicionar_pendentes" data-permissao="geracao.adicionar_pendentes"><i class="fas fa-plus"></i><strong>Adicionar pedidos</strong><span>Pendentes nas rotas abertas</span></button>
+      <button class="acao-grande" data-acao="enviar_motoristas" data-permissao="geracao.enviar_motoristas"><i class="fas fa-paper-plane"></i><strong>Enviar rotas</strong><span>Pros motoristas selecionados</span></button>
+      <button class="acao-grande" id="btnVerRotas" data-permissao="geracao.ver_rotas"><i class="fas fa-list-check"></i><strong>Ver rotas</strong><span>Rotas em preparação + adicionar pedidos</span></button>
+      <button class="acao-grande" id="btnConferencia" data-permissao="geracao.conferencia"><i class="fas fa-magnifying-glass"></i><strong>Conferência</strong><span>Conferir as rotas, sem mexer</span></button>
     </div>
     <section class="card">
       <h2>Pedidos enviados</h2>
@@ -56,5 +56,6 @@
   </section>
 </main>
 <script type="module" src="geracao.js?v=20261223tour2"></script>
+<script type="module">import { aplicarPermissoes } from "../js/permissoes.js?v=20261227perm"; aplicarPermissoes();</script>
 </body>
 </html>

@@ -20,10 +20,10 @@
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="css/index.css">
-    <link rel="stylesheet" href="css/tema.css?v=20261223tour">
+    <link rel="stylesheet" href="css/tema.css?v=20261227anonovo">
     <meta name="theme-color" content="#14532d">
     <meta name="description" content="OPERA X — Sistema Integrado de Gestão Logística">
-    <link rel="icon" type="image/svg+xml" href="icon.svg?v=verde">
+    <link rel="icon" type="image/svg+xml" href="icon.svg?v=dourado">
     <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -35,7 +35,7 @@
 
 <div class="login-overlay" id="loginOverlay">
     <div class="login-card">
-        <div class="login-logo"><img src="icon.svg?v=verde" alt="OPERA X"></div>
+        <div class="login-logo"><img src="icon.svg?v=dourado" alt="OPERA X"></div>
         <h1>OPERA <span>X</span></h1>
         <p class="login-sub">Logística, rotas e estoque num lugar só 🚚</p>
         <div class="login-input-group">
@@ -67,7 +67,7 @@
     <div class="main-header">
         <div class="header-container">
             <div class="logo">
-                <div class="logo-icon"><img src="icon.svg?v=verde" alt="OPERA X" style="width:45px;height:45px;border-radius:14px;display:block;"></div>
+                <div class="logo-icon"><img src="icon.svg?v=dourado" alt="OPERA X" style="width:45px;height:45px;border-radius:14px;display:block;"></div>
                 <div>
                     <h1>OPERA <span>X</span></h1>
                 </div>
@@ -96,42 +96,42 @@
 
 
     <div class="modules-grid" style="padding-bottom:0;">
-        <div class="module-card" id="cardResumoDia" style="cursor:pointer" title="Abrir acompanhamento de rotas" onclick="window.location.href='performance/index.html?acomp=1#acompanhamento'"><div class="module-icon"><i class="fas fa-route"></i></div><h3>🚚 Rotas de hoje</h3><p id="resumoDiaTexto">Carregando...</p></div>
+        <div class="module-card" id="cardResumoDia" data-permissao="operacao.acompanhamento" style="cursor:pointer" title="Abrir acompanhamento de rotas" onclick="window.location.href='performance/index.html?acomp=1#acompanhamento'"><div class="module-icon"><i class="fas fa-route"></i></div><h3>🚚 Rotas de hoje</h3><p id="resumoDiaTexto">Carregando...</p></div>
     </div>
     <div class="modules-grid" id="modulesGrid">
-        <div class="module-card" data-modulo="gestao">
+        <div class="module-card" data-modulo="gestao" data-permissao="gestao.acessar">
             <div class="module-icon"><i class="fas fa-calendar-alt"></i></div>
             <h3>📦 Gestão de Validades</h3>
             <p>Controle de validade de produtos, lotes, pendências e inconsistências</p>
         </div>
 
-        <div class="module-card" data-modulo="dashboard">
+        <div class="module-card" data-modulo="dashboard" data-permissao="dashboard.acessar">
             <div class="module-icon"><i class="fas fa-chart-line"></i></div>
             <h3>📊 Dashboard</h3>
             <p>Métricas, gráficos, saúde do estoque e análise de performance</p>
         </div>
 
-        <div class="module-card" data-modulo="ferramentas">
+        <div class="module-card" data-modulo="ferramentas" data-permissao-modulo="ferramentas">
             <div class="module-icon"><i class="fas fa-tools"></i></div>
             <h3>🛠️ Utilidades do estoque</h3>
             <p>Localização de produtos, etiquetas ZPL e gestão de endereços</p>
         </div>
 
-        <div class="module-card" data-modulo="operacao">
+        <div class="module-card" data-modulo="operacao" data-permissao-modulo="operacao">
             <div class="module-icon"><i class="fas fa-chart-simple"></i></div>
             <h3>📈 Rotas e Operação</h3>
             <p>Monitor de performance, ranking de separadores e métricas em tempo real</p>
             <span class="badge-novo">NOVO</span>
         </div>
 
-        <div class="module-card" data-modulo="geracao">
+        <div class="module-card" data-modulo="geracao" data-permissao-modulo="geracao">
             <div class="module-icon"><i class="fas fa-route"></i></div>
             <h3>🚚 Geração de rotas e pedidos</h3>
             <p>Escolha as cidades e peça: pedidos no VD+, rotas na Plataforma e planilhas preenchidas</p>
             <span class="badge-novo">NOVO</span>
         </div>
 
-        <div class="module-card" id="atualizarPlanilhaCard" onclick="window.abrirAtualizarPlanilha()">
+        <div class="module-card" id="atualizarPlanilhaCard" data-permissao="planilha.atualizar" onclick="window.abrirAtualizarPlanilha()">
             <div class="module-icon"><i class="fas fa-file-arrow-up"></i></div>
             <h3>🔄 Atualizar Planilha</h3>
             <p>Sobe a planilha de produtos aqui e todas as opções atualizam juntas</p>
@@ -166,5 +166,6 @@
     </div>
 </div>
 <script type="module" src="js/index.js?v=20261223rotashoje"></script>
+<script type="module">import { aplicarPermissoes } from "./js/permissoes.js?v=20261227perm"; aplicarPermissoes();</script>
 </body>
 </html>

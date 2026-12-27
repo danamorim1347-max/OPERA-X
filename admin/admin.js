@@ -3,6 +3,7 @@ import { initializeApp, deleteApp } from "firebase/app";
     import { getDatabase, ref, get, set, update, remove, onValue } from "firebase/database";
     import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword } from "firebase/auth";
 import { firebaseConfig } from "../js/firebase-config.js";
+import { CATALOGO_PERMISSOES } from "../js/permissoes.js?v=20261227perm";
     
     // Firebase configuration
         
@@ -385,6 +386,7 @@ import { firebaseConfig } from "../js/firebase-config.js";
                             <i class="fas fa-user-circle"></i> ${escapeHtml(user.email)}
                             <span class="user-role-badge">${roleNames[user.role] || user.role}</span>
                         </div>
+                        <button class="btn-remove-user" style="background:#fdf6e0;color:#8a6d1f;border:1px solid #e5c558" onclick="window.abrirPermissoes('${cpId}','${user.uid}','${escapeHtml(user.email)}')"><i class="fas fa-key"></i> Permissões</button>
                         <button class="btn-remove-user" onclick="window.removerUsuario('${cpId}','${user.uid}')">
                             <i class="fas fa-trash"></i> Remover
                         </button>
@@ -715,4 +717,40 @@ import { firebaseConfig } from "../js/firebase-config.js";
             document.getElementById('loginSenha').value = '';
             document.getElementById('loginError').innerText = '';
         }
+    });
+
+    // ===== Permissões por usuário (Super Admin) =====
+    let permCtx = null;
+    window.abrirPermissoes = async (cpId, uid, email) => {
+        permCtx = { cpId, uid };
+        document.getElementById('permUsuario').innerHTML = `<strong>${escapeHtml(email)}</strong>`;
+        const snap = await get(ref(db, `cps/${cpId}/permissoes/${uid}`));
+        const negadasBrutas = snap.val() || {}; const negadas = {}; Object.keys(negadasBrutas).forEach(k => { negadas[k.replace(/__/g, '.')] = negadasBrutas[k]; });
+        document.getElementById('permLista').innerHTML = CATALOGO_PERMISSOES.map(grupo => `
+            <div style="margin-bottom:16px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <strong>${grupo.rotulo}</strong>
+                <button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:.75rem" onclick="window.permGrupo('${grupo.modulo}',true)">Liberar tudo</button>
+                <button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:.75rem" onclick="window.permGrupo('${grupo.modulo}',false)">Bloquear tudo</button>
+              </div>
+              ${grupo.funcoes.map(f => `
+                <label style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;cursor:pointer">
+                  <span>${f.rotulo}</span>
+                  <input type="checkbox" class="perm-check" data-modulo="${grupo.modulo}" value="${f.id}" ${negadas[f.id] === false ? '' : 'checked'} style="width:22px;height:22px;accent-color:#b8860b">
+                </label>`).join('')}
+            </div>`).join('');
+        document.getElementById('modalPermissoes').style.display = 'flex';
+    };
+    window.permGrupo = (modulo, liberar) => {
+        document.querySelectorAll(`.perm-check[data-modulo="${modulo}"]`).forEach(c => { c.checked = liberar; });
+    };
+    document.getElementById('btnSalvarPermissoes').addEventListener('click', async () => {
+        if (!permCtx) return;
+        const negadas = {};
+        document.querySelectorAll('.perm-check').forEach(c => { if (!c.checked) negadas[c.value.replace(/\./g, '__')] = false; });
+        try {
+            await set(ref(db, `cps/${permCtx.cpId}/permissoes/${permCtx.uid}`), Object.keys(negadas).length ? negadas : null);
+            document.getElementById('modalPermissoes').style.display = 'none';
+            mostrarToastAdmin('Permissões salvas ✅', 'success');
+        } catch (e) { mostrarToastAdmin('Erro ao salvar permissões: ' + e.message, 'error'); }
     });
