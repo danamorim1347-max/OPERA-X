@@ -460,3 +460,5 @@ tbody tr:hover{background:rgba(212,175,55,.08) !important;}
 .dashboard>.card:first-child p,.geracao-topo p,.module-header p,.main-header p{color:#6b6450 !important;}
 .cp-badge,.role-badge,.user-email{background:#fdf6e0 !important;color:#8a6d1f !important;border:1px solid rgba(212,175,55,.65);}
 .status-badge.active{background:rgba(212,175,55,.22) !important;color:#8a6d1f !important;}
+.header-content{flex-wrap:wrap !important;row-gap:6px;}
+.header-content .cp-badge,.header-content .role-badge{max-width:70vw !important;}
