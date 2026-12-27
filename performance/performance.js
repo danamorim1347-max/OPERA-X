@@ -718,8 +718,8 @@ import { carregarBaseProdutos } from "../js/produtos.js?v=20261223linha";
                 <div class="rotas-toolbar">
                     <input type="text" class="config-field" style="flex:1;min-width:180px;" placeholder="Filtrar por cidade, motorista, rota ou status" value="${escapeHtml(rotasBusca)}" oninput="window.buscarRotas(this.value)">
                     <button class="filter-btn ${rotasVisao === 'hoje' ? 'active' : ''}" onclick="window.setVisaoRotas('hoje')">HOJE</button>
-                    <button class="filter-btn ${rotasVisao === 'desempenho' ? 'active' : ''}" onclick="window.setVisaoRotas('desempenho')"><i class="fas fa-trophy"></i> DESEMPENHO</button>
-                    <button class="filter-btn ${rotasVisao === 'historico' ? 'active' : ''}" onclick="window.setVisaoRotas('historico')"><i class="fas fa-chart-column"></i> HISTÓRICO</button>
+                    <button class="filter-btn ${rotasVisao === 'desempenho' ? 'active' : ''}" data-permissao="operacao.desempenho" onclick="window.setVisaoRotas('desempenho')"><i class="fas fa-trophy"></i> DESEMPENHO</button>
+                    <button class="filter-btn ${rotasVisao === 'historico' ? 'active' : ''}" data-permissao="operacao.historico" onclick="window.setVisaoRotas('historico')"><i class="fas fa-chart-column"></i> HISTÓRICO</button>
                     <button class="filter-btn" onclick="window.atualizarRotas()"><i class="fas fa-rotate"></i> ATUALIZAR</button>
                 </div>
                 <p id="rotasAtualizadoInfo" style="color:#64748b;font-size:.8rem;margin-bottom:14px;"><i class="fas fa-satellite-dish"></i> ${atualizado}</p>

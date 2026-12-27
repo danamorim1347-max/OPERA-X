@@ -69,20 +69,20 @@
     </div>
 
     <div id="escolhaOperacao" class="escolha-operacao">
-        <button class="escolha-card" onclick="window.escolherModoOperacao('operacao')">
+        <button class="escolha-card" data-permissao="operacao.pedidos" onclick="window.escolherModoOperacao('operacao')">
             <span class="escolha-icone"><i class="fas fa-chart-line"></i></span>
             <span class="escolha-titulo">Pedidos e separação</span>
             <span class="escolha-desc">Pedidos, separação, estoque e ranking da equipe</span>
         </button>
-        <button class="escolha-card" onclick="window.escolherModoOperacao('rotas')">
+        <button class="escolha-card" data-permissao="operacao.acompanhamento" onclick="window.escolherModoOperacao('rotas')">
             <span class="escolha-icone"><i class="fas fa-route"></i></span>
             <span class="escolha-titulo">Acompanhamento de rotas</span>
             <span class="escolha-desc">Rotas do dia em tempo real: entregues, faltando e falhas</span>
         </button>
     </div>
     <div class="operacao-abas" id="abasOperacao" style="display:none;">
-        <button class="operacao-aba active" id="abaOperacao" onclick="window.setAbaOperacao('operacao')"><i class="fas fa-chart-line"></i> Pedidos e separação</button>
-        <button class="operacao-aba" id="abaRotas" onclick="window.setAbaOperacao('rotas')"><i class="fas fa-route"></i> Acompanhamento de rotas</button>
+        <button class="operacao-aba active" id="abaOperacao" data-permissao="operacao.pedidos" onclick="window.setAbaOperacao('operacao')"><i class="fas fa-chart-line"></i> Pedidos e separação</button>
+        <button class="operacao-aba" id="abaRotas" data-permissao="operacao.acompanhamento" onclick="window.setAbaOperacao('rotas')"><i class="fas fa-route"></i> Acompanhamento de rotas</button>
     </div>
 
     <div id="mainContent" style="display:none;"></div>
@@ -123,5 +123,6 @@
 
 <script type="module" src="performance.js?v=20261224rotashoje"></script>
     <script src="../js/nav.js?v=20261223tour" defer></script>
+<script type="module">import { aplicarPermissoes } from "../js/permissoes.js?v=20261227perm"; aplicarPermissoes();</script>
 </body>
 </html>

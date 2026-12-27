@@ -148,22 +148,22 @@
 <div class="main-container">
     <div class="tools-title"><h2><i class="fas fa-screwdriver-wrench"></i> Utilidades do estoque</h2><p>Escolha o que você quer usar</p></div>
     <div class="tools-grid">
-        <button class="tool-card active" data-modulo="localizar" onclick="window.setModulo('localizar')">
+        <button class="tool-card active" data-modulo="localizar" data-permissao="ferramentas.localizar" onclick="window.setModulo('localizar')">
             <span class="tool-icon"><i class="fas fa-magnifying-glass-location"></i></span>
             <strong>Localizar produto</strong>
             <small>Busque pelo código e veja onde o produto está endereçado</small>
         </button>
-        <button class="tool-card" data-modulo="etiquetas" onclick="window.setModulo('etiquetas')">
+        <button class="tool-card" data-modulo="etiquetas" data-permissao="ferramentas.etiquetas" onclick="window.setModulo('etiquetas')">
             <span class="tool-icon"><i class="fas fa-barcode"></i></span>
             <strong>Etiquetas</strong>
             <small>Gere e imprima etiquetas em ZPL ou folha A4</small>
         </button>
-        <button class="tool-card" data-modulo="reposicao" onclick="window.setModulo('reposicao')">
+        <button class="tool-card" data-modulo="reposicao" data-permissao="ferramentas.reposicao" onclick="window.setModulo('reposicao')">
             <span class="tool-icon"><i class="fas fa-truck-ramp-box"></i></span>
             <strong>Reposição</strong>
             <small>Controle a fila de reposição e os separadores</small>
         </button>
-        <button class="tool-card" data-modulo="pedidos" onclick="window.setModulo('pedidos')">
+        <button class="tool-card" data-modulo="pedidos" data-permissao="ferramentas.extrair" onclick="window.setModulo('pedidos')">
             <span class="tool-icon"><i class="fas fa-file-pdf"></i></span>
             <strong>Extrair pedidos</strong>
             <small>Suba os romaneios em PDF e veja os pedidos agrupados por cliente</small>
@@ -174,5 +174,6 @@
 
 <script type="module" src="operax.js?v=20261223linha"></script>
     <script src="../js/nav.js?v=20261223tour" defer></script>
+<script type="module">import { aplicarPermissoes } from "../js/permissoes.js?v=20261227perm"; aplicarPermissoes();</script>
 </body>
 </html>

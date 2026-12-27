@@ -131,6 +131,20 @@
     </div>
 </div>
 
+<!-- MODAL DE PERMISSÕES DO USUÁRIO -->
+<div id="modalPermissoes" class="modal">
+    <div class="modal-content" style="max-height:88vh;overflow:auto">
+        <div class="modal-header">
+            <h2><i class="fas fa-key"></i> Permissões</h2>
+            <div class="modal-close" onclick="document.getElementById('modalPermissoes').style.display='none'">&times;</div>
+        </div>
+        <p id="permUsuario" style="margin:0 0 6px"></p>
+        <p style="font-size:.82rem;color:var(--text-secondary);margin:0 0 14px">Desligue o que este usuário <strong>não</strong> pode usar. O que estiver desligado some pra ele e o acesso direto fica bloqueado.</p>
+        <div id="permLista"></div>
+        <button class="btn btn-primary" id="btnSalvarPermissoes" style="width:100%;margin-top:16px;">SALVAR PERMISSÕES</button>
+    </div>
+</div>
+
 <!-- MODAL DE CONFIRMAÇÃO DE EXCLUSÃO -->
 <div id="modalConfirmExcluir" class="modal-confirm">
     <div class="modal-confirm-content">
