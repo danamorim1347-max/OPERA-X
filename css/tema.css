@@ -462,3 +462,20 @@ tbody tr:hover{background:rgba(212,175,55,.08) !important;}
 .status-badge.active{background:rgba(212,175,55,.22) !important;color:#8a6d1f !important;}
 .header-content{flex-wrap:wrap !important;row-gap:6px;}
 .header-content .cp-badge,.header-content .role-badge{max-width:70vw !important;}
+
+/* Fogos mais visíveis (27/12) */
+body::before{background-size:260px 240px;}
+body::after{background-size:240px 220px;}
+@keyframes opera-fogos{from{opacity:.55}to{opacity:1}}
+/* Modo escuro dourado */
+html.escuro body{background:radial-gradient(1000px 440px at 88% -8%,rgba(212,175,55,.18),transparent 60%),#17150f !important;color:#f3ead2;}
+html.escuro .card,html.escuro .module-card,html.escuro .metric-card,html.escuro .status-card,html.escuro .escolha-card,html.escuro .acao-grande,html.escuro .rota-item,html.escuro .modal-content{background:#24211a !important;color:#f3ead2 !important;border-color:rgba(212,175,55,.35) !important;}
+html.escuro .header,html.escuro header,html.escuro .main-header,html.escuro .module-header,html.escuro .geracao-topo,html.escuro .dashboard>.card:first-child{background:linear-gradient(180deg,#24211a,#1d1a13) !important;color:#f7ead0 !important;}
+html.escuro .header h1,html.escuro header h1,html.escuro .main-header h1,html.escuro .module-header h1,html.escuro .geracao-topo h1,html.escuro .dashboard>.card:first-child h1{color:#f7ead0 !important;}
+html.escuro p,html.escuro span,html.escuro label,html.escuro td,html.escuro th{color:#e8dfc4;}
+html.escuro input,html.escuro select,html.escuro textarea{background:#17150f !important;color:#f3ead2 !important;border-color:rgba(212,175,55,.4) !important;}
+html.escuro .opera-nav{background:#24211a !important;}
+#btnTemaEscuro{position:fixed;left:14px;bottom:86px;z-index:9000;width:46px;height:46px;border-radius:50%;border:1px solid rgba(184,134,11,.6);background:#fdf6e0;font-size:1.15rem;cursor:pointer;box-shadow:0 8px 20px -8px rgba(0,0,0,.4);}
+html.escuro #btnTemaEscuro{background:#33301f;}
+html.escuro .cp-badge,html.escuro .role-badge,html.escuro .user-email{background:#33301f !important;color:#f7ead0 !important;}
+#btnTemaEscuro{bottom:150px;}

@@ -101,7 +101,7 @@
             <div class="modal-close" id="fecharModalUsuarios">&times;</div>
         </div>
         <div id="cpInfoHeader" style="margin-bottom: 15px; padding: 10px; background: var(--bg-primary); border-radius: 12px;"></div>
-        <div id="usuariosList" class="user-list"></div>
+        <div id="usuariosList" class="user-list"></div><div id="tentativasBox" style="margin-top:14px"></div>
         <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 20px;">
             <h4 style="margin-bottom: 15px;"><i class="fas fa-user-plus"></i> Adicionar usuário ao CP</h4>
             <div class="input-group">
@@ -126,6 +126,7 @@
                 </select>
                 <small style="font-size: 0.65rem; color: var(--text-secondary);">Super Admin é definido pelo administrador do sistema</small>
             </div>
+            <details style="margin:12px 0"><summary style="cursor:pointer;font-weight:700">🔑 Permissões deste usuário (opcional)</summary><div id="permNovoUsuario" style="margin-top:10px"></div></details>
             <button class="btn btn-primary" id="btnAddUsuario" style="width:100%;"><i class="fas fa-plus"></i> CRIAR / VINCULAR USUÁRIO</button>
         </div>
     </div>

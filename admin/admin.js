@@ -401,6 +401,10 @@ import { CATALOGO_PERMISSOES } from "../js/permissoes.js?v=20261227perm";
         document.getElementById('novoUserSenha').value = '';
         document.getElementById('novoUserConfirmarSenha').value = '';
         document.getElementById('novoUserRole').value = 'operator';
+        document.getElementById('permNovoUsuario').innerHTML = CATALOGO_PERMISSOES.map(g => `<div style="margin-bottom:10px"><strong>${g.rotulo}</strong>${g.funcoes.map(f => `<label style="display:flex;justify-content:space-between;padding:7px 10px;border:1px solid var(--border);border-radius:9px;margin-top:5px;cursor:pointer"><span>${f.rotulo}</span><input type="checkbox" class="perm-novo" value="${f.id}" checked style="width:20px;height:20px;accent-color:#b8860b"></label>`).join('')}</div>`).join('');
+        try { const tSnap = await get(ref(db, `cps/${cpId}/permissoes_tentativas`)); const tent = tSnap.val() ? Object.values(tSnap.val()).sort((a,b)=>b.quando-a.quando).slice(0,5) : [];
+          document.getElementById('tentativasBox').innerHTML = tent.length ? `<div style="background:#fdf6e0;border:1px solid #e5c558;border-radius:12px;padding:12px"><strong>⚠️ Tentativas de acesso bloqueado</strong>${tent.map(x=>`<div style="font-size:.85rem;margin-top:5px">${escapeHtml(x.email||x.uid)} tentou abrir <strong>${escapeHtml(x.funcao)}</strong> em ${new Date(x.quando).toLocaleString('pt-BR')}</div>`).join('')}</div>` : '';
+        } catch(e) {}
         document.getElementById('modalUsuarios').style.display = 'flex';
     };
     
@@ -459,6 +463,8 @@ import { CATALOGO_PERMISSOES } from "../js/permissoes.js?v=20261227perm";
             }
             
             await set(ref(db, `auth_mapping/${uid}`), { email: email, cpId: cpIdAtual, ultimoAcesso: Date.now() });
+            const negNovo = {}; document.querySelectorAll('.perm-novo').forEach(c => { if (!c.checked) negNovo[c.value.replace(/\./g,'__')] = false; });
+            if (Object.keys(negNovo).length) await set(ref(db, `cps/${cpIdAtual}/permissoes/${uid}`), negNovo);
             mostrarToastAdmin(`✅ Usuário ${email} vinculado ao CP com perfil ${role}!`, "success");
             window.gerenciarUsuarios(cpIdAtual);
             

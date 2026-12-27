@@ -2,7 +2,7 @@
 // Gravado em cps/<cp>/permissoes/<uid> = { "modulo.funcao": false } (só bloqueios).
 // Sem registro = liberado conforme o perfil. Super Admin sempre tem tudo.
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getDatabase, ref, get } from "firebase/database";
+import { getDatabase, ref, get, push } from "firebase/database";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -45,7 +45,9 @@ function moduloLiberado(modulo){
   if (!grupo) return true;
   return grupo.funcoes.some(f => temPermissao(f.id));
 }
+let observando=false;
 function aplicarNaTela(){
+  if(!observando && document.body){ observando=true; new MutationObserver(()=>aplicarNaTela()).observe(document.body,{childList:true,subtree:true}); }
   document.querySelectorAll('[data-permissao]').forEach(el => {
     if (!temPermissao(el.getAttribute('data-permissao'))) el.style.display = 'none';
   });
@@ -64,7 +66,16 @@ function bloquearPagina(){
   div.innerHTML = '<div style="font-size:3rem">🔒</div><h2 style="margin:0">Sem permissão</h2><p style="color:#6b6450;max-width:340px">O Super Admin não liberou esta função pra você. Fala com ele se precisar do acesso.</p><button onclick="window.location.href=\'../\'" style="background:linear-gradient(135deg,#e5c558,#b8860b);border:0;border-radius:12px;padding:14px 26px;font-weight:700;cursor:pointer">Voltar ao início</button>';
   document.body.appendChild(div);
 }
+function botaoTema(){
+  if (document.getElementById('btnTemaEscuro')) return;
+  if (localStorage.getItem('operaTema') === 'escuro') document.documentElement.classList.add('escuro');
+  const b = document.createElement('button'); b.id='btnTemaEscuro'; b.title='Modo escuro dourado';
+  b.textContent = document.documentElement.classList.contains('escuro') ? '☀️' : '🌙';
+  b.onclick = () => { const esc = document.documentElement.classList.toggle('escuro'); localStorage.setItem('operaTema', esc ? 'escuro' : 'claro'); b.textContent = esc ? '☀️' : '🌙'; };
+  document.body.appendChild(b);
+}
 export async function aplicarPermissoes(){
+  botaoTema();
   aplicarNaTela();
   if (sessionStorage.getItem('globalRole') === 'super_admin') return;
   try {
@@ -80,6 +91,9 @@ export async function aplicarPermissoes(){
     aplicarNaTela();
     const pagina = location.pathname.split('/').filter(Boolean).pop();
     const modulo = MODULO_DA_PAGINA[pagina];
-    if (modulo && !moduloLiberado(modulo)) bloquearPagina();
+    if (modulo && !moduloLiberado(modulo)) {
+      bloquearPagina();
+      try { await push(ref(getDatabase(app), `cps/${cpId}/permissoes_tentativas`), { uid: user.uid, email: user.email || '', funcao: modulo, quando: Date.now() }); } catch(e) {}
+    }
   } catch (e) { /* sem rede/permissão de leitura: mantém o padrão do perfil */ }
 }
