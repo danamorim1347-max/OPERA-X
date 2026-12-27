@@ -453,3 +453,10 @@ tbody tr:hover{background:rgba(212,175,55,.08) !important;}
 .status-badge.active{background:rgba(212,175,55,.25) !important;color:#f7ead0 !important;border:1px solid rgba(212,175,55,.6);}
 .cp-badge,.role-badge{max-width:88vw !important;}
 .geracao-topo p,.module-header p,.main-header p{color:#e8dfc4 !important;}
+/* Ano Novo: cabeçalho branco (pedido de Dan 27/12) */
+.header,header,.main-header,.module-header,.geracao-topo,.dashboard>.card:first-child{background:linear-gradient(180deg,#ffffff,#fdf8ea) !important;color:#33301f !important;box-shadow:0 10px 26px -16px rgba(120,90,10,.45),inset 0 -2px 0 rgba(212,175,55,.7);}
+.header h1,header h1,.main-header h1,.module-header h1,.geracao-topo h1,.header h2,header h2,.main-header h2,.module-header h2,.geracao-topo h2,.dashboard>.card:first-child h1{color:#33301f !important;}
+.dashboard>.card:first-child h1 span{color:#b8860b !important;}
+.dashboard>.card:first-child p,.geracao-topo p,.module-header p,.main-header p{color:#6b6450 !important;}
+.cp-badge,.role-badge,.user-email{background:#fdf6e0 !important;color:#8a6d1f !important;border:1px solid rgba(212,175,55,.65);}
+.status-badge.active{background:rgba(212,175,55,.22) !important;color:#8a6d1f !important;}
