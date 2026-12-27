@@ -725,7 +725,7 @@ import { CATALOGO_PERMISSOES } from "../js/permissoes.js?v=20261227perm";
         permCtx = { cpId, uid };
         document.getElementById('permUsuario').innerHTML = `<strong>${escapeHtml(email)}</strong>`;
         const snap = await get(ref(db, `cps/${cpId}/permissoes/${uid}`));
-        const negadas = snap.val() || {};
+        const negadasBrutas = snap.val() || {}; const negadas = {}; Object.keys(negadasBrutas).forEach(k => { negadas[k.replace(/__/g, '.')] = negadasBrutas[k]; });
         document.getElementById('permLista').innerHTML = CATALOGO_PERMISSOES.map(grupo => `
             <div style="margin-bottom:16px">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -747,7 +747,7 @@ import { CATALOGO_PERMISSOES } from "../js/permissoes.js?v=20261227perm";
     document.getElementById('btnSalvarPermissoes').addEventListener('click', async () => {
         if (!permCtx) return;
         const negadas = {};
-        document.querySelectorAll('.perm-check').forEach(c => { if (!c.checked) negadas[c.value] = false; });
+        document.querySelectorAll('.perm-check').forEach(c => { if (!c.checked) negadas[c.value.replace(/\./g, '__')] = false; });
         try {
             await set(ref(db, `cps/${permCtx.cpId}/permissoes/${permCtx.uid}`), Object.keys(negadas).length ? negadas : null);
             document.getElementById('modalPermissoes').style.display = 'none';

@@ -75,7 +75,7 @@ export async function aplicarPermissoes(){
     const cpId = sessionStorage.getItem('cpId') || '44_TESTS';
     const snap = await get(ref(getDatabase(app), `cps/${cpId}/permissoes/${user.uid}`));
     const dados = snap.val() || {};
-    negadas = new Set(Object.keys(dados).filter(k => dados[k] === false));
+    negadas = new Set(Object.keys(dados).filter(k => dados[k] === false).map(k => k.replace(/__/g, '.')));
     sessionStorage.setItem('permissoesNegadas', JSON.stringify([...negadas]));
     aplicarNaTela();
     const pagina = location.pathname.split('/').filter(Boolean).pop();
