@@ -393,3 +393,57 @@ body::before,body::after{z-index:1 !important;opacity:.55;}
 .btn-logout{background:transparent !important;color:#b91c1c !important;border:1.5px solid #fca5a5 !important;padding:7px 12px !important;font-size:.85rem !important;}
 button:disabled{opacity:.45 !important;cursor:not-allowed !important;pointer-events:none;}
 .cp-badge,.role-badge{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* ============================================================
+   🎆 Tema Ano Novo 2027 (27/12/2026, pedido de Dan):
+   branco e dourado, fogos discretos. Sobrescreve o natalino;
+   remover este bloco e o do geracao.css volta ao verde. */
+:root{--accent:#b8860b;--accent-hover:#96690a;--accent-2:#8a6d1f;--border:#eadfc2;}
+body{background:radial-gradient(1000px 440px at 88% -8%,rgba(212,175,55,.16),transparent 60%),radial-gradient(900px 420px at -8% 0%,rgba(212,175,55,.13),transparent 55%),radial-gradient(720px 400px at 50% 112%,rgba(184,134,11,.10),transparent 62%),#fdfaf2 !important;background-attachment:fixed !important;}
+/* Fogos discretos: pontinhos dourados piscando atrás dos cards */
+body::before,body::after{z-index:1 !important;opacity:.7;animation:opera-fogos 3.2s ease-in-out infinite alternate;}
+body::before{background-image:radial-gradient(3px 3px at 40px 50px,#d4af37 45%,rgba(212,175,55,.35) 68%,transparent 72%),radial-gradient(2.4px 2.4px at 170px 30px,#b8860b 45%,transparent 72%),radial-gradient(3.4px 3.4px at 260px 120px,#e5c558 45%,rgba(212,175,55,.3) 68%,transparent 72%),radial-gradient(2.2px 2.2px at 90px 200px,#d4af37 45%,transparent 72%),radial-gradient(2.8px 2.8px at 220px 250px,#c9a227 45%,transparent 72%);background-size:320px 300px;}
+body::after{background-image:radial-gradient(2.4px 2.4px at 120px 90px,#e5c558 45%,transparent 72%),radial-gradient(3px 3px at 280px 200px,#d4af37 45%,rgba(212,175,55,.3) 68%,transparent 72%),radial-gradient(2px 2px at 30px 260px,#b8860b 45%,transparent 72%);background-size:300px 280px;animation-duration:4.4s;}
+@keyframes opera-fogos{from{opacity:.35}to{opacity:.85}}
+::selection{background:rgba(212,175,55,.35);}
+/* Cabeçalho grafite com fio dourado */
+.header,header,.main-header,.module-header,.geracao-topo,.dashboard>.card:first-child{background:linear-gradient(92deg,#26241f 0%,#3a3527 60%,#26241f 140%) !important;color:#fff !important;border-top:7px solid transparent;border-image:repeating-linear-gradient(90deg,#d4af37 0 22px,#f3e2a0 22px 30px,#b8860b 30px 52px,#f3e2a0 52px 60px) 1;box-shadow:0 10px 26px -14px rgba(90,70,10,.55),inset 0 -2px 0 rgba(212,175,55,.6);}
+.dashboard>.card:first-child h1 span{color:#f3e2a0 !important;}
+.dashboard>.card:first-child p{color:#efe6c8 !important;}
+.logo h1::after,.login-card h1::after{content:" 🎆";}
+.cp-badge,.role-badge,.user-email{background:rgba(212,175,55,.18) !important;color:#f7ead0 !important;border:1px solid rgba(212,175,55,.55);}
+.module-card,.metric-card,.status-card,.escolha-card,.operacao-aba{border-top:4px solid #d4af37 !important;}
+.module-card:nth-child(even),.metric-card:nth-child(even),.status-card:nth-child(even),.escolha-card:nth-child(even){border-top-color:#b8860b !important;}
+.module-card:hover,.escolha-card:hover,.rota-card-clicavel:hover{border-color:rgba(184,134,11,.55) !important;box-shadow:0 16px 36px -18px rgba(184,134,11,.5) !important;}
+.btn-primary,.btn-login{background:linear-gradient(135deg,#e5c558,#b8860b 65%,#8a6d1f 145%) !important;color:#26241f !important;box-shadow:0 8px 20px -8px rgba(184,134,11,.65) !important;}
+.filter-btn.active{background:linear-gradient(135deg,#d4af37,#8a6d1f 160%) !important;color:#26241f !important;}
+input:focus,select:focus,textarea:focus{border-color:#b8860b !important;box-shadow:0 0 0 3px rgba(212,175,55,.25) !important;}
+tbody tr:hover{background:rgba(212,175,55,.08) !important;}
+.opera-nav{border:1px solid rgba(184,134,11,.4) !important;}
+.opera-nav a:hover{background:rgba(212,175,55,.16) !important;}
+.opera-nav a.ativo{background:linear-gradient(135deg,#e5c558,#b8860b 150%) !important;color:#26241f !important;box-shadow:0 8px 18px -8px rgba(184,134,11,.65) !important;}
+.operacao-aba.active{border:2px solid #d4af37 !important;border-top:4px solid #b8860b !important;background:linear-gradient(160deg,#ffffff,#fdf6e0) !important;box-shadow:0 12px 28px -14px rgba(184,134,11,.5) !important;}
+.escolha-icone{background:linear-gradient(135deg,#e5c558,#b8860b 145%) !important;color:#26241f !important;}
+.rotas-resumo .metric-value{color:#8a6d1f !important;}
+.rotas-resumo .metric-card:nth-child(even) .metric-value{color:#b8860b !important;}
+.rotas-resumo .metric-card{border-left-color:#d4af37 !important;}
+.rotas-resumo .metric-card:nth-child(even){border-left-color:#b8860b !important;}
+.rota-dia{color:#8a6d1f !important;}
+.rota-dia::before{content:"✨ ";}
+.rota-item{border-left:5px solid #d4af37 !important;}
+.rotas-grade .rota-item:nth-child(even){border-left-color:#b8860b !important;}
+.progress-bar{background:#f1e7c8 !important;}
+.progress-fill{background:repeating-linear-gradient(45deg,rgba(255,255,255,.4) 0 8px,transparent 8px 16px),linear-gradient(90deg,#e5c558,#b8860b) !important;}
+.text-blue-500,.text-blue-600{color:#96690a !important;}
+.btn-back{color:#8a6d1f !important;background:#fdf6e0 !important;border:1px solid #e5c558 !important;}
+.rota-status{background:#fdf6e0 !important;color:#8a6d1f !important;border:1px solid #e5c558;}
+[style*="color:#b45309"],[style*="color: #b45309"]{color:#96690a !important;}
+/* Login Ano Novo */
+.login-overlay{background:linear-gradient(160deg,#17150f 0%,#33301f 55%,#4a3f16 100%) !important;}
+.login-overlay::before{background:radial-gradient(circle at 20% 15%,rgba(229,197,88,.3),transparent 45%),radial-gradient(circle at 85% 85%,rgba(212,175,55,.22),transparent 40%);}
+.login-card{border-top:6px solid #d4af37;}
+.login-logo img{box-shadow:0 12px 28px -8px rgba(120,90,10,.6);}
+.login-card h1{-webkit-text-fill-color:#8a6d1f !important;color:#8a6d1f;}
+.login-card h1 span{color:#d4af37;-webkit-text-fill-color:#d4af37;}
+.login-campo:focus-within{border-color:#d4af37;box-shadow:0 0 0 3px rgba(212,175,55,.2);}
+.login-campo>i{color:#b8860b;}

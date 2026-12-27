@@ -69,3 +69,14 @@ textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius
 /* icones verdes tour */
 .acao .icone,.acao i{color:#16a34a !important;}
 .acao{border-top:4px solid #16a34a;}
+
+/* 🎆 Tema Ano Novo 2027 — remover junto com o bloco do tema.css */
+.acao-grande{border-top:4px solid #d4af37}
+.acao-grande:nth-child(even){border-top-color:#b8860b}
+.acao-grande:hover{border-color:rgba(184,134,11,.55)}
+.cidade-linha:has(.cidade:checked){background:#fdf6e0;border-color:#d4af37}
+.cidade,.rota-conf{accent-color:#b8860b}
+.btn-enviar,.btn-add{background:linear-gradient(90deg,#e5c558,#b8860b 160%);color:#26241f}
+.btn-mini,.btn-rota{background:#fdf6e0;color:#8a6d1f}
+.acao .icone,.acao i{color:#b8860b !important;}
+.acao{border-top:4px solid #d4af37;}
