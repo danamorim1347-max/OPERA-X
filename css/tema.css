@@ -477,3 +477,5 @@ html.escuro input,html.escuro select,html.escuro textarea{background:#17150f !im
 html.escuro .opera-nav{background:#24211a !important;}
 #btnTemaEscuro{position:fixed;left:14px;bottom:86px;z-index:9000;width:46px;height:46px;border-radius:50%;border:1px solid rgba(184,134,11,.6);background:#fdf6e0;font-size:1.15rem;cursor:pointer;box-shadow:0 8px 20px -8px rgba(0,0,0,.4);}
 html.escuro #btnTemaEscuro{background:#33301f;}
+html.escuro .cp-badge,html.escuro .role-badge,html.escuro .user-email{background:#33301f !important;color:#f7ead0 !important;}
+#btnTemaEscuro{bottom:150px;}
